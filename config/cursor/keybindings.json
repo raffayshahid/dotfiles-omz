@@ -1,0 +1,12 @@
+[
+    {
+        "key": "ctrl+`",
+        "command": "workbench.action.terminal.openNativeConsole",
+        "when": "!terminalFocus && !remoteName"
+    },
+    {
+        "key": "ctrl+shift+`",
+        "command": "workbench.action.terminal.openNativeConsole",
+        "when": "!terminalFocus && !remoteName"
+    }
+]

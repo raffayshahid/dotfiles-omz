@@ -80,5 +80,9 @@
     "editor.formatOnSave": true,
     "editor.formatOnSaveMode": "file"
   },
-  "rust-analyzer.check.command": "clippy"
+  "rust-analyzer.check.command": "clippy",
+    "terminal.external.osxExec": "Ghostty.app",
+    "terminal.explorerKind": "external",
+    "terminal.sourceControlRepositoriesKind": "external",
+    "terminal.integrated.defaultProfile.osx": "zsh"
 }

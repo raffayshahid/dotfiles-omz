@@ -38,5 +38,15 @@
         "key": "f12",
         "command": "-editor.action.revealDefinition",
         "when": "editorHasDefinitionProvider && editorTextFocus"
+    },
+    {
+        "key": "ctrl+`",
+        "command": "workbench.action.terminal.openNativeConsole",
+        "when": "!terminalFocus && !remoteName"
+    },
+    {
+        "key": "ctrl+shift+`",
+        "command": "workbench.action.terminal.openNativeConsole",
+        "when": "!terminalFocus && !remoteName"
     }
 ]

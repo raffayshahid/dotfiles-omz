@@ -41,6 +41,16 @@ Edit `~/dotfiles/config/ghostty/config` and run `/Applications/Ghostty.app/Conte
 
 **Moving from iTerm2?** After pulling, run `./bootstrap` to install Ghostty and link the config. The installer retires the old checkout’s dangling profile link and leaves other profiles alone. Open Ghostty and test your prompt, shortcuts and Neovim before quitting iTerm2. The installer leaves app removal to you. The old custom ⌘⇧D binding now uses Ghostty’s split action.
 
+### Make Ghostty the default
+
+On each Mac, choose **Set Ghostty as Default Terminal App** in Ghostty and confirm the macOS prompt. This sets the handler for Unix executables. In Finder, use **Services → New Ghostty Window Here** on a folder. Apps that explicitly launch Apple Terminal can still open it.
+
+**VS Code and Cursor** use `Ghostty.app` for external terminals. In local workspaces, press **Control + backtick** or **Control + Shift + backtick** from the editor, or use the Explorer or Source Control repository menu. To test, run **Open New External Terminal** from the Command Palette and check `pwd` in Ghostty.
+
+The integrated panel still uses Zsh. Use **View → Terminal** for the embedded shell. Remote sessions and focused terminal panels keep their usual shortcuts. Tasks, debugging and agent commands can use their own terminals.
+
+If you have existing editor settings, merge the four `terminal.*` entries from [Cursor settings](config/cursor/settings.json) and both [shortcut rules](config/cursor/keybindings.json) into each editor’s user settings and keyboard shortcuts JSON. The installer only creates missing files.
+
 ## Finish setup
 
 - **Git** — Set your identity locally, replacing both example values. Run `gh auth login` for GitHub access.
@@ -83,7 +93,7 @@ The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pn
 | [Docker builder cache](config/docker/daemon.json) | `~/.docker/daemon.json` |
 | [K9s preferences and aliases](config/k9s/) | `~/Library/Application Support/k9s/` |
 | [VS Code settings and keybindings](config/vscode/) | `~/Library/Application Support/Code/User/` |
-| [Cursor settings](config/cursor/settings.json) | `~/Library/Application Support/Cursor/User/settings.json` |
+| [Cursor settings and keybindings](config/cursor/) | `~/Library/Application Support/Cursor/User/` |
 
 Keep private shell overrides in `~/.zshrc.local`. Sign in to services on each Mac. Keep keys, tokens, account files, Git identity, cloud profiles, Kubernetes contexts and Docker credentials outside this repo.
 

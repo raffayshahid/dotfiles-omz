@@ -145,4 +145,5 @@ seed_file k9s/aliases.yaml "$support/k9s/aliases.yaml"
 seed_file vscode/settings.json "$support/Code/User/settings.json"
 seed_file vscode/keybindings.json "$support/Code/User/keybindings.json"
 seed_file cursor/settings.json "$support/Cursor/User/settings.json"
+seed_file cursor/keybindings.json "$support/Cursor/User/keybindings.json"
 echo 'Configuration linked. Open a new login shell.'

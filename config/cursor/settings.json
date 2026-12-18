@@ -1,4 +1,8 @@
 {
   "window.autoDetectColorScheme": true,
-  "workbench.activityBar.orientation": "vertical"
+  "workbench.activityBar.orientation": "vertical",
+  "terminal.external.osxExec": "Ghostty.app",
+  "terminal.explorerKind": "external",
+  "terminal.sourceControlRepositoriesKind": "external",
+  "terminal.integrated.defaultProfile.osx": "zsh"
 }
