@@ -167,8 +167,16 @@ def main():
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.undo:
             undo()
-        else:
+            return
+        status = STATE / "last-run.json"
+        try:
             sweep()
+        except OSError as error:
+            # Report permission problems without recording personal filenames.
+            status.write_text(json.dumps(dict(time=time.time(), error=error.errno,
+                                             message=error.strerror, listing=error.filename == str(ROOT))))
+            raise
+        status.write_text(json.dumps(dict(time=time.time(), error=None)))
 
 
 if __name__ == "__main__":
