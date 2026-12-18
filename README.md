@@ -56,6 +56,27 @@ git diff -- config/macos.json
 
 Review and commit the profile to share the changes. To test the script in a disposable preference domain, run `/usr/bin/python3 tests/macos.py`.
 
+## Automatic Downloads sorting
+
+Run these commands from `~/dotfiles`. The sorter is opt-in on each Mac. It never uploads files or inspects their contents.
+
+```sh
+./scripts/downloads             # Preview eligible files
+./scripts/downloads --install   # Start now and at login
+```
+
+The per-user LaunchAgent checks the top level of `~/Downloads` every two minutes. It waits at least two minutes after creation or a change. Allow Downloads access if macOS prompts. To check the last run, use `launchctl print "gui/$(id -u)/local.dotfiles.downloads"` and look for exit code 0.
+
+The [filename rules](scripts/downloads) recognize pay and tax forms, receipts and invoices, travel and events, personal documents, career files and learning materials. File types route other items to Images, Installers, Media, Archives or Other documents. Names are only clues, so check the destination if a file is hard to find.
+
+Folders, hidden files, links, likely credentials, common partial downloads, open files, empty files and unknown extensions stay put. A name collision leaves the incoming file in Downloads. The sorter never overwrites an existing file. For files you want to keep unsorted, put them in a folder such as `~/Downloads/Keep`.
+
+- `./scripts/downloads --run` performs one pass with the same safety checks.
+- `./scripts/downloads --stop` unloads the agent and removes its login item without moving files.
+- `./scripts/downloads --undo` stops the agent and restores the latest nonempty batch. Run it again for earlier batches. If a file is missing, busy, replaced or blocked by a new file, resolve the conflict before retrying. Reinstall only when ready to resume sorting.
+- Move records stay under `~/Library/Application Support/dotfiles/downloads/` and include filenames and file IDs. The repository contains no personal move history.
+- Run `/usr/bin/python3 tests/downloads.py` to exercise the rules in a temporary directory.
+
 ## Ghostty
 
 Ghostty uses the Arizona Monsoon theme, JetBrains Mono Nerd Font Mono at 14 pt, an opaque background, a matching title bar, Option as Alt and a 10,000-line scrollback target.

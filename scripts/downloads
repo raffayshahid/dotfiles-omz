@@ -1,0 +1,175 @@
+#!/usr/bin/python3
+"""Sort completed, recognized files in ~/Downloads without reading their contents."""
+import argparse
+import ctypes
+import fcntl
+import json
+import os
+from pathlib import Path
+import plistlib
+import re
+import subprocess
+import sys
+import time
+
+ROOT = Path.home() / "Downloads"
+STATE = Path.home() / "Library/Application Support/dotfiles/downloads"
+LABEL = "local.dotfiles.downloads"
+PLIST = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
+DOMAIN = "gui/" + str(os.getuid())
+AGE = 120
+GROUPS = {
+    "Images": "jpg jpeg png webp heic heif gif bmp tif tiff avif svg",
+    "Installers": "dmg pkg mpkg",
+    "Travel and events": "ics pkpass",
+    "Media": "mp4 mov mkv avi webm m4v mp3 m4a wav flac ogg aac",
+    "Archives": "zip tar gz tgz bz2 xz rar 7z",
+    "Other documents": "pdf doc docx rtf txt md ppt pptx xls xlsx csv pages numbers odt ods epub",
+}
+EXTENSIONS = {ext: group for group, items in GROUPS.items() for ext in items.split()}
+RULES = [
+    ("Pay and tax", r"pay ?stubs?|pay ?slips?|payroll|tax ?returns?|tax forms?|w ?[24]|1099|t4|1040"),
+    ("Travel and events", r"tickets?|ticketdetails|boarding ?pass|itinerary|flight|hotel|reservation"),
+    ("Receipts and invoices", r"receipts?|invoices?|purchase confirmation|order confirmation"),
+    ("Career", r"resume|résumé|cv|cover letter|offer letter|employment contract"),
+    ("Personal documents", r"passport|id ?card|visa application|driver s license"),
+    ("Learning", r"coursera|workshop|course|lecture|syllabus|textbook|slides|homework|tutorial"),
+    ("Installers", r"installer|setup"),
+]
+SENSITIVE = re.compile(r"\b(key|keys|keyfile|privatekey|apikey|secrets?|credentials?|passwords?|tokens?|recovery|backup codes?|id (rsa|ed25519)|seed phrase|wallet|kubeconfig)\b")
+PARTIAL = (".part", ".partial", ".download", ".crdownload", ".tmp", ".opdownload")
+
+
+def classify(name):
+    words = re.sub(r"[^\w]+|_", " ", name.casefold())
+    if name.startswith((".", "~")) or SENSITIVE.search(words) or any(p + "." in name.lower() for p in PARTIAL):
+        return None
+    group = EXTENSIONS.get(Path(name).suffix.lower()[1:])
+    if group in ("Other documents", "Archives", "Images"):
+        for folder, pattern in RULES:
+            if re.search(r"\b(?:" + pattern + r")\b", words):
+                return folder
+    return group
+
+
+def move(source, dest):
+    # Darwin renamex_np with RENAME_EXCL prevents even a racing overwrite.
+    rename = ctypes.CDLL(None, use_errno=True).renamex_np
+    if rename(os.fsencode(source), os.fsencode(dest), 4):
+        err = ctypes.get_errno()
+        raise OSError(err, os.strerror(err), str(dest))
+
+
+def identity(info):
+    return [info.st_dev, info.st_ino, info.st_birthtime]
+
+
+def busy(path):
+    return subprocess.run(["/usr/sbin/lsof", "-t", "--", str(path)],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 1
+
+
+def sweep(preview=False):
+    now = time.time()
+    batch = STATE / (str(time.time_ns()) + ".jsonl")
+    count = 0
+    for path in sorted(ROOT.iterdir()):
+        folder = classify(path.name)
+        if not folder or path.is_symlink() or not path.is_file():
+            continue
+        info = path.stat()
+        target = ROOT / folder
+        if (not info.st_size or now - max(info.st_mtime, info.st_ctime, info.st_birthtime) < AGE
+                or target.is_symlink() or (target.exists() and not target.is_dir())
+                or any(os.path.lexists(str(path) + s) for s in PARTIAL) or busy(path)):
+            continue
+        dest = target / path.name
+        if os.path.lexists(dest):
+            print("Name already exists, left in Downloads:", path.name)
+            continue
+        if preview:
+            print(f"{path.name} -> {folder}/")
+        else:
+            target.mkdir(mode=0o700, exist_ok=True)
+            if target.is_symlink() or path.lstat() != info:
+                continue
+            # Journal first so rollback is possible even if interrupted.
+            with batch.open("a") as log:
+                print(json.dumps([folder, path.name, identity(info)]), file=log, flush=True)
+                os.fsync(log.fileno())
+            move(path, dest)
+        count += 1
+    print(count, "eligible" if preview else "moved")
+
+
+def undo():
+    batches = sorted(STATE.glob("*.jsonl"))
+    if not batches:
+        print("No pending batches.")
+        return
+    batch = batches[-1]
+    remaining = 0
+    for line in batch.read_text().splitlines():
+        folder, name, expected = json.loads(line)
+        if any(x in ("", ".", "..") or Path(x).name != x for x in (folder, name)):
+            raise ValueError("Invalid journal entry")
+        dest = ROOT / name
+        src = ROOT / folder / name
+        if dest.is_file() and not dest.is_symlink() and identity(dest.stat()) == expected:
+            continue
+        if (src.parent.is_symlink() or src.is_symlink() or not src.is_file()
+                or identity(src.stat()) != expected or os.path.lexists(dest) or busy(src)):
+            print("Skipped changed, missing, busy or conflicting entry:", name)
+            remaining += 1
+            continue
+        move(src, dest)
+        print("Restored", name)
+    if not remaining:
+        move(batch, batch.with_suffix(".restored"))
+
+
+def agent(install):
+    label = DOMAIN + "/" + LABEL
+    if subprocess.run(["launchctl", "print", label], stdout=subprocess.DEVNULL,
+                      stderr=subprocess.DEVNULL).returncode == 0:
+        subprocess.run(["launchctl", "bootout", label], check=True)
+    if PLIST.exists():
+        PLIST.unlink()
+    if install:
+        PLIST.parent.mkdir(parents=True, exist_ok=True)
+        with PLIST.open("xb") as out:
+            plistlib.dump(dict(Label=LABEL, ProgramArguments=["/usr/bin/python3", str(Path(__file__).resolve()), "--run"],
+                               RunAtLoad=True, StartInterval=120, ProcessType="Background"), out)
+        subprocess.run(["launchctl", "bootstrap", DOMAIN, str(PLIST)], check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    for flag in ("install", "stop", "undo", "run"):
+        mode.add_argument("--" + flag, action="store_true")
+    args = parser.parse_args()
+    if sys.platform != "darwin" or os.geteuid() == 0:
+        parser.error("Run as your regular macOS account.")
+    os.umask(0o077)
+    if args.install or args.stop:
+        agent(args.install)
+        return
+    if ROOT.is_symlink() or not ROOT.is_dir():
+        parser.error("Expected a local Downloads directory.")
+    if args.undo:
+        agent(False)
+    if not (args.run or args.undo):
+        sweep(preview=True)
+        return
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (STATE / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.undo:
+            undo()
+        else:
+            sweep()
+
+
+if __name__ == "__main__":
+    main()
