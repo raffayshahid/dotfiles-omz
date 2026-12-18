@@ -1,6 +1,6 @@
 # Set up a Mac for development
 
-This repo sets up Zsh, Powerlevel10k, Git, Ghostty, tmux, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
+This repo sets up Zsh, Starship, Git, Ghostty, tmux, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
 
 ## Start on a new Mac
 
@@ -16,7 +16,7 @@ cd ~/dotfiles
 
 Use `./bootstrap` for the smaller [base install](Brewfile). The `--dev` option adds [these packages](Brewfile.dev). Approve any macOS installer prompts. Save the printed rollback path if you have existing settings, especially an existing Neovim directory.
 
-4. Open **Ghostty** from Applications. Run the following commands there. The first shell may take a moment while Zinit downloads plugins and Powerlevel10k sets up gitstatus.
+4. Open **Ghostty** from Applications. Run the following commands there. The first shell may take a moment while Zinit downloads plugins.
 
 ```sh
 cd ~/dotfiles
@@ -27,7 +27,7 @@ Look for `Ghostty configuration valid`, paths beside the installed tools and `st
 
 ## Ghostty
 
-Ghostty follows the macOS appearance with GitHub Light and Dark Default themes. It uses JetBrains Mono Nerd Font Mono at 14 pt, an opaque background, a matching title bar, Option as Alt and a 10,000-line scrollback target.
+Ghostty uses the Arizona Monsoon theme, JetBrains Mono Nerd Font Mono at 14 pt, an opaque background, a matching title bar, Option as Alt and a 10,000-line scrollback target.
 
 | Shortcut | Action |
 | --- | --- |
@@ -50,6 +50,14 @@ On each Mac, choose **Set Ghostty as Default Terminal App** in Ghostty and confi
 The integrated panel still uses Zsh. Use **View → Terminal** for the embedded shell. Remote sessions and focused terminal panels keep their usual shortcuts. Tasks, debugging and agent commands can use their own terminals.
 
 If you have existing editor settings, merge the four `terminal.*` entries from [Cursor settings](config/cursor/settings.json) and both [shortcut rules](config/cursor/keybindings.json) into each editor’s user settings and keyboard shortcuts JSON. The installer only creates missing files.
+
+## Starship and shell
+
+The prompt uses [config/starship.toml](config/starship.toml): colored segments for the directory, Git status, language versions, AWS profile and region, Kubernetes context and namespace, and time. Kubernetes stays visible whenever a context is selected. An unconfigured namespace is omitted from the prompt; `kube-where` prints `default` explicitly. AWS appears when a profile or region is configured. Both modules read your local configuration. Per-command `--context`, `--kubeconfig` and AWS `--profile` flags can override the target shown by the prompt.
+
+Starship allows up to 2 seconds for each external command so Git status has time to finish in large repositories. Edit the linked `~/.config/starship.toml` to change the layout or timeout. Starship replaces Powerlevel10k; the installer no longer installs or sources Powerlevel10k.
+
+The shell keeps zsh-autocomplete, autosuggestions, syntax highlighting, Tab/Shift-Tab menus, fzf and zoxide. Completion-dependent integrations load at the first prompt after `compdef` is available. The `nb` alias runs `notion boxy`. The `kube-where` command prints the effective kubeconfig paths, context, cluster and namespace without contacting the cluster. pnpm and mise shims are included in `PATH`.
 
 ## Finish setup
 
@@ -135,7 +143,7 @@ Enable once per Mac after GitHub accepts a dedicated authentication key. Use Ope
 
 | Tool | Files in this repo |
 | --- | --- |
-| Zsh and prompt | `.zshenv`, `.zprofile`, `.zshrc`, `.p10k.zsh` |
+| Zsh and prompt | `.zshenv`, `.zprofile`, `.zshrc`, [config/starship.toml](config/starship.toml) |
 | Git defaults and aliases | [git.inc](git.inc) adds `git st`, `git graph`, `git staged` and `git last` |
 | Ghostty | [config/ghostty/config](config/ghostty/config) → `~/.config/ghostty/config` |
 | tmux | [config/tmux/tmux.conf](config/tmux/tmux.conf) and [scripts/tmux-workspace](scripts/tmux-workspace) |
@@ -153,7 +161,7 @@ Enable once per Mac after GitHub accepts a dedicated authentication key. Use Ope
 | [VS Code settings and keybindings](config/vscode/) | `~/Library/Application Support/Code/User/` |
 | [Cursor settings and keybindings](config/cursor/) | `~/Library/Application Support/Cursor/User/` |
 
-Keep private shell overrides in `~/.zshrc.local`. Sign in to services on each Mac. Keep keys, tokens, account files, Git identity, cloud profiles, Kubernetes contexts and Docker credentials outside this repo.
+Keep private shell overrides in `~/.zshrc.local`. The installer creates it from [config/zshrc.local.example](config/zshrc.local.example) only when missing and preserves existing files. It is loaded once at the first prompt after completions initialize, so local Notion completion commands can use `compdef`. The example enables rv and direnv when installed and shows where to add your local Notion search and completion settings. Sign in to services on each Mac. Keep keys, tokens, account files, Git identity, cloud profiles, Kubernetes contexts and Docker credentials outside this repo.
 
 ## Update an existing Mac
 
@@ -167,7 +175,7 @@ git pull --ff-only
 ./bootstrap --check
 ```
 
-Use `--link` to refresh links and add missing settings without installing packages. Use `--dev` to pick up new packages too. Use `--shell-only` to install the shell and Node baseline and apply settings without running Homebrew.
+Use `--link` to refresh links and add missing settings without installing packages. If Starship is missing, run `./bootstrap` to install the base packages before opening the new shell. Use `--dev` to pick up new packages too. Use `--shell-only` to install the shell and Node baseline and apply settings without running Homebrew; Starship must already be installed in that mode.
 
 To share a preference from an app, compare the local file with its template and edit only the portable fields in the repo. For example, to share a VS Code change, run these commands from `~/dotfiles`. Review the diff locally before committing.
 

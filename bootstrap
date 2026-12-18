@@ -13,7 +13,7 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
-  /bin/zsh -lic 'for tool in git gh nvim tmux fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
   ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
   if [[ -x $ghostty ]]; then
     "$ghostty" +validate-config
@@ -53,9 +53,6 @@ if [[ $mode == --setup || $mode == --dev ]]; then
 fi
 if [[ $mode == --setup || $mode == --dev || $mode == --shell-only ]]; then
   checkout https://github.com/zdharma-continuum/zinit.git "$HOME/.local/share/zinit/zinit.git" f466c8805d8890f76bed8cf0972e0f7310fc5fc9
-  if [[ ! -f $HOME/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme ]]; then
-    checkout https://github.com/romkatv/powerlevel10k.git "$HOME/powerlevel10k" a0c9dbe80be404ff58e3ce5d7cf312582e370635
-  fi
   export NVM_DIR="$HOME/.nvm"
   checkout https://github.com/nvm-sh/nvm.git "$NVM_DIR" 2c3c81460220c3164d991cfcd68f130dc85e25e2
   (
@@ -110,7 +107,8 @@ if [[ -x $docker_root/bin/docker ]]; then
   done
 fi
 if [[ $mode == --docker-links ]]; then exit 0; fi
-for name in .zshenv .zprofile .zshrc .p10k.zsh; do link_file "$root/$name" "$HOME/$name"; done
+for name in .zshenv .zprofile .zshrc; do link_file "$root/$name" "$HOME/$name"; done
+link_file "$root/config/starship.toml" "$HOME/.config/starship.toml"
 link_file "$root/config/ghostty/config" "$HOME/.config/ghostty/config"
 # Retire only the old profile link created by this checkout.
 legacy="$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
@@ -138,6 +136,7 @@ seed_file() {
   echo "Created $2"
 }
 support="Library/Application Support"
+seed_file zshrc.local.example .zshrc.local
 seed_file git/ignore .config/git/ignore
 seed_file gh/config.yml .config/gh/config.yml
 seed_file btop/btop.conf .config/btop/btop.conf

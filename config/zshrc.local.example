@@ -1,0 +1,7 @@
+# Per-machine settings stay in ~/.zshrc.local, which is never committed.
+(( $+commands[rv] )) && eval "$(rv shell init zsh)"
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+
+# Point searches and completions at your local Notion checkout, if applicable.
+# export RIPGREP_CONFIG_PATH="$HOME/Desktop/repos/notion-next/.ripgreprc"
+# (( $+commands[notion] )) && eval "$(notion completion --install)"
