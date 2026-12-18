@@ -23,9 +23,22 @@ with TemporaryDirectory() as tmp:
     (root / "folder.pdf").mkdir()
     assert sorter["classify"]("W-2.pdf") == "Pay and tax"
     assert sorter["classify"]("event.ics") == "Travel and events"
+    checks = {
+        "boarding-pass.pdf": "Travel and events", "payslip.pdf": "Pay and tax",
+        "course-notes.pdf": "Learning", "resume.pdf": "Career",
+        "passport.jpg": "Personal documents", "presentation.pptx": "Other documents",
+        "installer.zip": "Installers", "tool.dmg": "Installers", "archive.7z": "Archives",
+        "recording.m4a": "Media", "photo.heic": "Images", "tax-return.pdf": "Pay and tax",
+        "api_key.txt": None, "credentials.csv": None, "private.key": None,
+        "unknown": None, "setup.dmg.crdownload": None, "download.part.pdf": None,
+    }
+    for filename, expected in checks.items():
+        assert sorter["classify"](filename) == expected, filename
     sorter["sweep"]()
     assert not list(ns["STATE"].glob("*.jsonl"))
     ns["AGE"] = 0
+    with (root / "installer.pkg").open() as opened:
+        assert sorter["busy"](Path(opened.name))
     with patch.dict(ns, busy=lambda p:p.name == "installer.pkg"):
         sorter["sweep"](preview=True)
         assert not list(ns["STATE"].glob("*.jsonl"))
@@ -35,6 +48,12 @@ with TemporaryDirectory() as tmp:
     assert len(batch.read_text().splitlines()) == 2
     assert (root / "Images/photo.jpg").read_text() == "original"
     assert (root / "photo.jpg").exists()
+    try:
+        sorter["move"](root / "photo.jpg", root / "Images/photo.jpg")
+    except FileExistsError:
+        pass
+    else:
+        raise AssertionError("Destination overwritten")
     assert (root / "example_key.txt").exists()
     assert (root / "test.pdf").exists()
     (root / "invoice.pdf").write_text("new")

@@ -65,14 +65,16 @@ Run these commands from `~/dotfiles`. The sorter is opt-in on each Mac. It never
 ./scripts/downloads --install   # Start now and at login
 ```
 
-The per-user LaunchAgent checks the top level of `~/Downloads` every two minutes. It waits at least two minutes after creation or a change. Allow Downloads access if macOS prompts. To check the last run, use `launchctl print "gui/$(id -u)/local.dotfiles.downloads"` and look for exit code 0.
+The installer uses Apple Command Line Tools to build and locally sign `~/Applications/Downloads Sorter.app`. Choose **Allow** when macOS asks for access to Downloads. The per-user LaunchAgent opens the background app every two minutes while signed in. It sorts only the top level of `~/Downloads` and waits at least two minutes after creation or a change. Expect a delay of about two to four minutes while awake.
+
+To check the latest run, read `~/Library/Application Support/dotfiles/downloads/last-run.json`. A recent timestamp and `"error": null` indicate success. If blocked, check **System Settings → Privacy & Security → Files & Folders → Downloads Sorter**. No Full Disk Access is needed. Re-run `./scripts/downloads --install` after changing the sorter to update the installed copy. macOS may ask for access again.
 
 The [filename rules](scripts/downloads) recognize pay and tax forms, receipts and invoices, travel and events, personal documents, career files and learning materials. File types route other items to Images, Installers, Media, Archives or Other documents. Names are only clues, so check the destination if a file is hard to find.
 
 Folders, hidden files, links, likely credentials, common partial downloads, open files, empty files and unknown extensions stay put. A name collision leaves the incoming file in Downloads. The sorter never overwrites an existing file. For files you want to keep unsorted, put them in a folder such as `~/Downloads/Keep`.
 
 - `./scripts/downloads --run` performs one pass with the same safety checks.
-- `./scripts/downloads --stop` unloads the agent and removes its login item without moving files.
+- `./scripts/downloads --stop` unloads the agent and removes its login item without moving files. The helper stays installed. To remove it, move `~/Applications/Downloads Sorter.app` to the Trash after stopping.
 - `./scripts/downloads --undo` stops the agent and restores the latest nonempty batch. Run it again for earlier batches. If a file is missing, busy, replaced or blocked by a new file, resolve the conflict before retrying. Reinstall only when ready to resume sorting.
 - Move records stay under `~/Library/Application Support/dotfiles/downloads/` and include filenames and file IDs. The repository contains no personal move history.
 - Run `/usr/bin/python3 tests/downloads.py` to exercise the rules in a temporary directory.
