@@ -5,3 +5,9 @@
 .env*
 *.pem
 *.key
+.npmrc
+.git-credentials
+config/gh/hosts.yml
+config/docker/config.json
+config/k9s/clusters/
+config/*/mcp.json

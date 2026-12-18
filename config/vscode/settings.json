@@ -1,0 +1,84 @@
+{
+  "files.associations": {
+    "*.dbclient-js": "javascript",
+    "*.rmd": "markdown",
+    "locale": "cpp",
+    "new": "cpp",
+    "__node_handle": "cpp",
+    "optional": "cpp",
+    "complex": "cpp",
+    "*.xpm": "cpp",
+    "bitset": "cpp",
+    "array": "cpp",
+    "deque": "cpp",
+    "map": "cpp",
+    "string": "cpp",
+    "string_view": "cpp",
+    "unordered_map": "cpp",
+    "vector": "cpp"
+  },
+  "workbench.colorTheme": "GitHub Dark Colorblind (Beta)",
+  "files.autoSave": "onFocusChange",
+  "editor.renderControlCharacters": true,
+  "prettier.useTabs": true,
+  "editor.renderWhitespace": "all",
+  "github.copilot.enable": {
+    "*": true,
+    "plaintext": true,
+    "markdown": false,
+    "scminput": false,
+    "typescript": true,
+    "typescriptreact": true,
+    "c": true
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "terminal.integrated.fontFamily": "MesloLGS Nerd Font Mono",
+  "workbench.iconTheme": "material-icon-theme",
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "workbench.editorAssociations": {
+    "*.copilotmd": "vscode.markdown.preview.editor",
+    "*.json": "default"
+  },
+  "makefile.configureOnOpen": true,
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "diffEditor.ignoreTrimWhitespace": false,
+  "githubPullRequests.pullBranch": "never",
+  "typescript.inlayHints.variableTypes.enabled": true,
+  "github.copilot.chat.completionContext.typescript.mode": "on",
+  "typescript.inlayHints.enumMemberValues.enabled": true,
+  "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
+  "typescript.inlayHints.parameterNames.enabled": "all",
+  "typescript.inlayHints.parameterTypes.enabled": true,
+  "typescript.inlayHints.propertyDeclarationTypes.enabled": true,
+  "terminal.integrated.scrollback": 1000000,
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "github.copilot.selectedCompletionModel": "",
+  "github.copilot.chat.search.semanticTextResults": true,
+  "github.copilot.chat.generateTests.codeLens": true,
+  "github.copilot.chat.editor.temporalContext.enabled": true,
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "python.analysis.typeCheckingMode": "standard",
+  "claudeCode.preferredLocation": "panel",
+  "terminal.integrated.cursorStyle": "line",
+  "terminal.integrated.cursorStyleInactive": "line",
+  "lldb.suppressUpdateNotifications": true,
+  "editor.largeFileOptimizations": false,
+  "workbench.externalBrowser": "chrome",
+  "workbench.browser.dataStorage": "workspace",
+  "chat.disableAIFeatures": true,
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "modifications",
+  "[rust]": {
+    "editor.defaultFormatter": "rust-lang.rust-analyzer",
+    "editor.formatOnSave": true,
+    "editor.formatOnSaveMode": "file"
+  },
+  "rust-analyzer.check.command": "clippy"
+}

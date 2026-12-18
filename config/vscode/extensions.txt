@@ -1,0 +1,8 @@
+esbenp.prettier-vscode
+github.github-vscode-theme
+golang.go
+meta.sapling-scm
+ms-python.python
+ms-vscode.makefile-tools
+pkief.material-icon-theme
+rust-lang.rust-analyzer

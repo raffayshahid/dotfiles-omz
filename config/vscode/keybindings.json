@@ -1,0 +1,42 @@
+[
+    {
+        "key": "cmd+.",
+        "command": "editor.action.goToTypeDefinition"
+    },
+    {
+        "key": "shift+cmd+l",
+        "command": "sapling.open-comparison-view-head",
+        "when": "activeWebviewPanelId != 'sapling.isl'"
+    },
+    {
+        "key": "shift+cmd+'",
+        "command": "-sapling.open-comparison-view-head",
+        "when": "activeWebviewPanelId != 'sapling.isl'"
+    },
+    {
+        "key": "shift+cmd+l",
+        "command": "sapling.open-isl"
+    },
+    {
+        "key": "cmd+escape",
+        "command": "-claude-vscode.focus"
+    },
+    {
+        "key": "cmd+escape",
+        "command": "-claude-vscode.blur"
+    },
+    {
+        "key": "cmd+escape",
+        "command": "-claude-vscode.terminal.open.keyboard"
+    },
+    {
+        "key": "cmd+escape",
+        "command": "editor.action.revealDefinition",
+        "when": "editorHasDefinitionProvider && editorTextFocus"
+    },
+    {
+        "key": "f12",
+        "command": "-editor.action.revealDefinition",
+        "when": "editorHasDefinitionProvider && editorTextFocus"
+    }
+]

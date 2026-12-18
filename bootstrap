@@ -10,6 +10,7 @@ case "$mode" in
 esac
 [[ $(uname -s) == Darwin && $EUID != 0 ]] || { echo 'Use a regular macOS account.'; exit 1; }
 if [[ $mode == --check ]]; then
+  /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
   /bin/zsh -lic 'for tool in git gh nvim fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
@@ -102,7 +103,7 @@ if [[ -x $docker_root/bin/docker ]]; then
   done
 fi
 if [[ $mode == --docker-links ]]; then exit 0; fi
-for name in .zprofile .zshrc .p10k.zsh; do link_file "$root/$name" "$HOME/$name"; done
+for name in .zshenv .zprofile .zshrc .p10k.zsh; do link_file "$root/$name" "$HOME/$name"; done
 link_file "$root/iterm2.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
 link_file "$root/nvim" "$HOME/.config/nvim"
 if ! git config --global --get-all include.path | grep -Fxq "$root/git.inc"; then
@@ -110,4 +111,24 @@ if ! git config --global --get-all include.path | grep -Fxq "$root/git.inc"; the
   git config --global --add include.path "$root/git.inc"
   printf 'git config --global --fixed-value --unset-all include.path %q || true\n' "$root/git.inc" >> "$backup/restore"
 fi
+# Apps can rewrite their files or add private data. Keep them out of the checkout.
+seed_file() {
+  local source="$root/config/$1" dest="$HOME/$2"
+  if [[ -e $dest || -L $dest ]]; then return 0; fi
+  begin_backup
+  mkdir -p "$(dirname "$dest")"
+  cp -n "$source" "$dest"
+  printf 'if [[ -f %q && ! -L %q ]] && cmp -s %q %q; then unlink %q; fi\n' "$dest" "$dest" "$source" "$dest" "$dest" >> "$backup/restore"
+  echo "Created $2"
+}
+support="Library/Application Support"
+seed_file git/ignore .config/git/ignore
+seed_file gh/config.yml .config/gh/config.yml
+seed_file btop/btop.conf .config/btop/btop.conf
+seed_file docker/daemon.json .docker/daemon.json
+seed_file k9s/config.yaml "$support/k9s/config.yaml"
+seed_file k9s/aliases.yaml "$support/k9s/aliases.yaml"
+seed_file vscode/settings.json "$support/Code/User/settings.json"
+seed_file vscode/keybindings.json "$support/Code/User/keybindings.json"
+seed_file cursor/settings.json "$support/Cursor/User/settings.json"
 echo 'Configuration linked. Open a new login shell.'
