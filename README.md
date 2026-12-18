@@ -78,7 +78,7 @@ The shell keeps zsh-autocomplete, autosuggestions, syntax highlighting, Tab/Shif
   while IFS= read -r id; do code --install-extension "$id"; done < ~/dotfiles/config/vscode/extensions.txt
   ```
 
-The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Homebrew packages and Zinit plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed.
+The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Zinit loads selected Oh My Zsh plugin snippets directly, so no Oh My Zsh installation is needed. Homebrew packages and unpinned plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed. The installer leaves old `~/.oh-my-zsh` and `~/powerlevel10k` directories alone.
 
 ## tmux workspaces
 
