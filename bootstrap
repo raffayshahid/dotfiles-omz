@@ -1,0 +1,113 @@
+#!/bin/bash
+# Compatible with macOS /bin/bash 3.2. Run as your regular user.
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$(pwd -P)
+mode=${1:---setup}
+case "$mode" in
+  --setup|--dev|--link|--check|--shell-only|--docker-links) ;;
+  *) echo "Usage: ./bootstrap [--setup|--dev|--link|--check|--shell-only|--docker-links]" >&2; exit 2 ;;
+esac
+[[ $(uname -s) == Darwin && $EUID != 0 ]] || { echo 'Use a regular macOS account.'; exit 1; }
+if [[ $mode == --check ]]; then
+  /bin/zsh -n .zshrc
+  /bin/zsh -n .zprofile
+  /bin/zsh -lic 'for tool in git gh nvim fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  git config --get alias.st
+  exit
+fi
+
+# Leave existing installs untouched. Pin the baseline for new clones.
+checkout() {
+  local url=$1 target=$2 rev=$3
+  if [[ -e $target ]]; then
+    [[ -d $target/.git ]] || { echo "Check existing directory: $target"; return 1; }
+    return
+  fi
+  mkdir -p "$(dirname "$target")"
+  git clone --filter=blob:none --no-checkout "$url" "$target"
+  git -C "$target" checkout --detach "$rev"
+}
+
+if [[ $mode == --setup || $mode == --dev ]]; then
+  xcode-select -p >/dev/null || { echo 'Install Command Line Tools with xcode-select --install first.'; exit 1; }
+  if [[ $(uname -m) == arm64 ]]; then prefix=/opt/homebrew; else prefix=/usr/local; fi
+  [[ -x $prefix/bin/brew ]] || { echo 'Install Homebrew from https://brew.sh then rerun.'; exit 1; }
+  eval "$("$prefix/bin/brew" shellenv)"
+  brew bundle --file=Brewfile --no-upgrade
+  if [[ $mode == --dev ]]; then
+    brew bundle --file=Brewfile.dev --no-upgrade
+    if [[ ! -x $HOME/.cargo/bin/rustup ]] && ! command -v rustup >/dev/null; then
+      brew install rustup
+      "$(brew --prefix rustup)/bin/rustup" default stable
+    fi
+  fi
+fi
+if [[ $mode == --setup || $mode == --dev || $mode == --shell-only ]]; then
+  checkout https://github.com/zdharma-continuum/zinit.git "$HOME/.local/share/zinit/zinit.git" f466c8805d8890f76bed8cf0972e0f7310fc5fc9
+  if [[ ! -f $HOME/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme ]]; then
+    checkout https://github.com/romkatv/powerlevel10k.git "$HOME/powerlevel10k" a0c9dbe80be404ff58e3ce5d7cf312582e370635
+  fi
+  export NVM_DIR="$HOME/.nvm"
+  checkout https://github.com/nvm-sh/nvm.git "$NVM_DIR" 2c3c81460220c3164d991cfcd68f130dc85e25e2
+  (
+    set +u
+    source "$NVM_DIR/nvm.sh" --no-use
+    nvm install 26.15.1
+    if [[ ! -f $NVM_DIR/alias/default ]]; then nvm alias default 26.15.1; fi
+    npm install --global npm@12.2.3 corepack@0.37.0
+    corepack enable pnpm
+    corepack install --global pnpm@12.30.1
+  )
+fi
+
+# Log only changed links, with a private restore script per run.
+backup=""
+begin_backup() {
+  [[ -z $backup ]] || return 0
+  mkdir -p "$HOME/dotfiles-backup"
+  backup=$(mktemp -d "$HOME/dotfiles-backup/setup.XXXXXXXX")
+  printf '#!/bin/bash\nset -eu\n' > "$backup/restore"
+  chmod 700 "$backup/restore"
+  echo "Rollback: $backup/restore"
+}
+link_file() {
+  local source=$1 dest=$2 saved
+  [[ -e $source ]] || { echo "Missing $source"; return 1; }
+  if [[ -L $dest && $(readlink "$dest") == "$source" ]]; then return 0; fi
+  begin_backup
+  saved="$backup/${dest#"$HOME/"}"
+  mkdir -p "$(dirname "$dest")" "$(dirname "$saved")"
+  if [[ -L $dest || -e $dest ]]; then mv "$dest" "$saved"; fi
+  if ! ln -s "$source" "$dest"; then
+    if [[ -e $saved || -L $saved ]]; then mv "$saved" "$dest"; fi
+    return 1
+  fi
+  printf 'if [[ -L %q && $(readlink %q) == %q ]]; then unlink %q; if [[ -e %q || -L %q ]]; then mv %q %q; fi; fi\n' "$dest" "$dest" "$source" "$dest" "$saved" "$saved" "$saved" "$dest" >> "$backup/restore"
+}
+docker_root=/Applications/Docker.app/Contents/Resources
+if [[ -x $docker_root/bin/docker ]]; then
+  for name in docker docker-credential-desktop docker-credential-osxkeychain; do
+    [[ -x $docker_root/bin/$name ]] && link_file "$docker_root/bin/$name" "$HOME/.local/share/dotfiles/bin/$name"
+  done
+  if [[ -x $docker_root/cli-plugins/docker-compose ]]; then
+    link_file "$docker_root/cli-plugins/docker-compose" "$HOME/.local/share/dotfiles/bin/docker-compose"
+  fi
+  for src in "$docker_root"/cli-plugins/docker-*; do
+    [[ -x $src ]] || continue
+    dest="$HOME/.docker/cli-plugins/${src##*/}"
+    if [[ ! -e $dest && ! -L $dest ]] || [[ -L $dest && $(readlink "$dest") == *AppTranslocation* ]]; then
+      link_file "$src" "$dest"
+    fi
+  done
+fi
+if [[ $mode == --docker-links ]]; then exit 0; fi
+for name in .zprofile .zshrc .p10k.zsh; do link_file "$root/$name" "$HOME/$name"; done
+link_file "$root/iterm2.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
+link_file "$root/nvim" "$HOME/.config/nvim"
+if ! git config --global --get-all include.path | grep -Fxq "$root/git.inc"; then
+  begin_backup
+  git config --global --add include.path "$root/git.inc"
+  printf 'git config --global --fixed-value --unset-all include.path %q || true\n' "$root/git.inc" >> "$backup/restore"
+fi
+echo 'Configuration linked. Open a new login shell.'

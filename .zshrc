@@ -1,154 +1,100 @@
-
-# ---------- PATH ----------
-export PATH="$HOME/.local/bin:$PATH"
-
-# ---------- History ----------
-HISTFILE="$HOME/.zsh_history"
-HISTSIZE=5000
-SAVEHIST=5000
-
-setopt APPEND_HISTORY
-setopt SHARE_HISTORY
-setopt HIST_IGNORE_ALL_DUPS
-setopt HIST_REDUCE_BLANKS
-setopt HIST_IGNORE_SPACE
-setopt EXTENDED_HISTORY
-
-# ---------- Shell ----------
-setopt AUTO_CD
-setopt INTERACTIVE_COMMENTS
-setopt AUTO_PUSHD
-setopt PUSHD_IGNORE_DUPS
-setopt PUSHD_SILENT
-
-# ---------- Zinit ----------
-export ZINIT_HOME="$HOME/.local/share/zinit/zinit.git"
-if [[ -r "$ZINIT_HOME/zinit.zsh" ]]; then
-    source "$ZINIT_HOME/zinit.zsh"
+typeset -U path PATH fpath FPATH
+[[ -n $HOMEBREW_PREFIX && -d $HOMEBREW_PREFIX/opt/rustup/bin ]] && path=("$HOMEBREW_PREFIX/opt/rustup/bin" $path)
+path=("$HOME/.local/bin" "$HOME/.cargo/bin" $path)
+# Prefer the stable app path over Docker Desktop's temporary CLI links.
+docker_resources=/Applications/Docker.app/Contents/Resources
+if [[ -x $docker_resources/bin/docker ]]; then
+  # Desktop can rewrite its plugin links to a path that disappears on reboot.
+  if [[ -L ~/.docker/cli-plugins/docker-desktop && ! -e ~/.docker/cli-plugins/docker-desktop ]]; then
+    dot_setup="${${(%):-%x}:A:h}/bootstrap"
+    [[ -x $dot_setup ]] && "$dot_setup" --docker-links
+    unset dot_setup
+  fi
+  # Keep Homebrew kubectl first, without shadowing it with Docker's copy.
+  path=("$HOME/.local/share/dotfiles/bin" $path "$docker_resources/bin")
 fi
+unset docker_resources
+[[ -n $HOMEBREW_PREFIX ]] && fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+(( $+commands[nvim] )) && export EDITOR=nvim VISUAL=nvim
 
-# ---------- Plugins ----------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=30000
+SAVEHIST=20000
+setopt APPEND_HISTORY SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS
+setopt HIST_IGNORE_SPACE EXTENDED_HISTORY AUTO_CD INTERACTIVE_COMMENTS
+setopt AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
 
-# Autocomplete: initializes completion itself
-# Completion settings
 zstyle ':completion:*' menu select
 zstyle ':completion:*' verbose yes
 zstyle ':completion:*' group-name ''
-
-# Real-time autocomplete
-# Load highlighter before autocomplete
-zinit light zdharma-continuum/fast-syntax-highlighting
-# ---------- Enhanced completion ----------
-
-# Show as many completion lines as fit in the terminal
-zstyle -e ':autocomplete:*:*' list-lines 'reply=( $(( LINES - 5 )) )'
-
-# Allow more time for completions
-zstyle ':autocomplete:*' timeout 3
-
-# Group and describe completions
-zstyle ':completion:*' group-name ''
 zstyle ':completion:*:descriptions' format '%F{yellow}%d%f'
-
-# Match case-insensitively
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
-
-# ---------- Rich command completions ----------
-# Prefer flags and commands in completion listings
-zstyle ':completion:*:' group-order options commands     subcommands executables directories aliases functions builtins
-
-# Show descriptions and group results
-zstyle ':completion:*' group-name ''
-zstyle ':completion:*:descriptions' format '%F{yellow}%d%f'
-
-# Allow the menu to use the available terminal height
-zstyle -e ':autocomplete:*:*' list-lines     'reply=( $(( LINES > 8 ? LINES - 5 : 3 )) )'
-
-# Start showing suggestions after one character
+zstyle ':completion:*:' group-order options commands subcommands executables directories aliases functions builtins
+zstyle -e ':autocomplete:*:*' list-lines 'reply=( $(( LINES > 8 ? LINES - 5 : 3 )) )'
 zstyle ':autocomplete:*' min-input 1
-zstyle ':autocomplete:*' delay 0.05
+zstyle ':autocomplete:*' delay 0.08
 zstyle ':autocomplete:*' timeout 2
 
-zinit light marlonrichert/zsh-autocomplete
+export ZINIT_HOME="$HOME/.local/share/zinit/zinit.git"
+if [[ -r "$ZINIT_HOME/zinit.zsh" ]]; then
+  source "$ZINIT_HOME/zinit.zsh"
+  zinit light zdharma-continuum/fast-syntax-highlighting
+  zinit light marlonrichert/zsh-autocomplete
+  zinit light zsh-users/zsh-autosuggestions
+  # zsh-autocomplete owns compinit. gh completions ship with Homebrew.
+  for snippet in git kubectl docker alias-finder brew colored-man-pages; do
+    zinit snippet "OMZP::$snippet"
+  done
+  unset snippet
+  if (( $+commands[rustup] )) && [[ ! -s "$ZSH_CACHE_DIR/completions/_rustup" ]]; then
+    zinit snippet OMZP::rust
+  fi
+else
+  autoload -Uz compinit && compinit
+fi
 
-# Fish-style command suggestions
-zinit light zsh-users/zsh-autosuggestions
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[fzf] )) && source <(fzf --zsh)
 
-# Oh My Zsh Git plugin (without the framework)
-zinit snippet OMZP::git
-
-# ---------- Additional developer plugins ----------
-
-# Kubernetes aliases and completions
-zinit snippet OMZP::kubectl
-
-# Docker helpers
-zinit snippet OMZP::docker
-
-# Rust / Cargo completions
-zinit snippet OMZP::rust
-
-# Discover existing aliases
-zinit snippet OMZP::alias-finder
-
-# Homebrew helpers
-zinit snippet OMZP::brew
-
-# GitHub helpers
-zinit snippet OMZP::gh
-
-# Readable man pages
-zinit snippet OMZP::colored-man-pages
-
-# Smart directory navigation
-eval "$(zoxide init zsh)"
-
-# Fuzzy finding
-source <(fzf --zsh)
-
-
-# Fast syntax highlighting: load last
-# Disabled conflicting highlighter: zinit light zdharma-continuum/fast-syntax-highlighting
-
-# ---------- Prompt ----------
-export STARSHIP_LOG=error
-# Disabled Starship: eval "$(starship init zsh)"
-
-
-# Load fast syntax highlighting last
-
-# ---------- Restored configuration ----------
-
-# Original aliases
-alias c="clear"
-
-# Node Version Manager
 export NVM_DIR="$HOME/.nvm"
-[[ -s "$NVM_DIR/nvm.sh" ]] && source "$NVM_DIR/nvm.sh"
-[[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
-
-# Powerlevel10k theme
-if [[ -f "$HOME/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
-    source "$HOME/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme"
-elif [[ -f "$HOME/powerlevel10k/powerlevel10k.zsh-theme" ]]; then
-    source "$HOME/powerlevel10k/powerlevel10k.zsh-theme"
+if [[ -s "$NVM_DIR/nvm.sh" ]]; then
+  if [[ -o login ]]; then
+    path=("${(@)path:#${NVM_DIR}/versions/node/*/bin}")
+  fi
+  # Fast path for node and exact version aliases. Other aliases use nvm's resolver.
+  local_default=""
+  [[ -r $NVM_DIR/alias/default ]] && local_default=$(<$NVM_DIR/alias/default)
+  if [[ -o login && ! -f .nvmrc && ( $local_default == node || $local_default == <->.<->.<-> ) ]]; then
+    () {
+      setopt localoptions numericglobsort
+      local -a bins=("$NVM_DIR"/versions/node/v<->.<->.<->/bin/node(N*))
+      if [[ $local_default != node ]]; then
+        bins=("$NVM_DIR"/versions/node/v$local_default/bin/node(N*))
+      fi
+      if (( $#bins )); then
+        export NVM_BIN=${bins[-1]:h} NVM_INC=${bins[-1]:h:h}/include/node
+        path=("$NVM_BIN" $path)
+      fi
+    }
+    source "$NVM_DIR/nvm.sh" --no-use
+  else
+    source "$NVM_DIR/nvm.sh"
+  fi
+  unset local_default
+  [[ -r "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 fi
 
-# Original Powerlevel10k configuration
-[[ -f "$HOME/.p10k.zsh" ]] && source "$HOME/.p10k.zsh"
-
-# ---------- Completion restoration ----------
-
-# Load kubectl completion if kubectl is installed
-if (( $+commands[kubectl] )); then
-    source <(kubectl completion zsh)
-fi
-
-# Open the interactive completion menu with Tab
+for theme in "$HOME/.oh-my-zsh/custom/themes/powerlevel10k" "$HOME/powerlevel10k"; do
+  if [[ -r $theme/powerlevel10k.zsh-theme ]]; then
+    source "$theme/powerlevel10k.zsh-theme"
+    [[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
+    break
+  fi
+done
+unset theme
 bindkey '^I' menu-select
-[[ -n "$terminfo[kcbt]" ]] && bindkey "$terminfo[kcbt]" menu-select
-
-# ---------- Colored command output ----------
+[[ -n ${terminfo[kcbt]-} ]] && bindkey "$terminfo[kcbt]" menu-select
+alias c=clear
 export CLICOLOR=1
 export LSCOLORS="GxFxCxDxBxegedabagaced"
 alias grep='grep --color=auto'
@@ -162,3 +108,4 @@ if (( $+commands[eza] )); then
     alias la='eza -a --icons=auto --color=auto --group-directories-first'
     alias lt='eza --tree --level=2 --icons=auto --color=auto --group-directories-first'
 fi
+[[ ! -r ~/.zshrc.local ]] || source ~/.zshrc.local

@@ -1,0 +1,13 @@
+{
+  "Profiles": [
+    {
+      "Name": "Developer",
+      "Guid": "18425441-1FB4-49F8-ADD6-E5A151330D3B",
+      "Normal Font": "JetBrainsMonoNFM-Regular 14",
+      "Option Key Sends": 2,
+      "Right Option Key Sends": 2,
+      "Scrollback Lines": 10000,
+      "Unlimited Scrollback": false
+    }
+  ]
+}

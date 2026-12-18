@@ -1,0 +1,12 @@
+brew "gh"
+brew "neovim"
+brew "ripgrep"
+brew "fd"
+brew "fzf"
+brew "eza"
+brew "zoxide"
+brew "tmux"
+brew "btop"
+cask "font-meslo-lg-nerd-font"
+cask "font-jetbrains-mono-nerd-font"
+cask "iterm2" unless File.directory?("/Applications/iTerm.app")

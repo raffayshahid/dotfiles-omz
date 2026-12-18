@@ -1,0 +1,7 @@
+.DS_Store
+.zcompdump*
+*.zwc
+.zshrc.local
+.env*
+*.pem
+*.key

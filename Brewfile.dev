@@ -1,0 +1,17 @@
+brew "go"
+brew "awscli"
+brew "kubernetes-cli"
+brew "k9s"
+brew "minikube"
+brew "libpq", link: true
+brew "trivy"
+brew "cosign"
+brew "sapling"
+brew "mise" unless File.executable?(File.expand_path("~/.local/bin/mise"))
+tap "supabase/tap"
+brew "supabase/tap/supabase"
+brew "parallel"
+brew "poppler"
+brew "qpdf"
+brew "unar"
+cask "docker-desktop"
