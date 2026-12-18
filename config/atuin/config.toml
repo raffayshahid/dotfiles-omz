@@ -1,0 +1,26 @@
+# Start with new commands only. Keep history local to this Mac.
+auto_sync = false
+update_check = false
+secrets_filter = true
+history_filter = [
+  '^\s',
+  '(?i)(password|passphrase|secret|token|api[_-]?key|authorization)\s*[:= ]',
+  '(?i)^(sudo +)?(ssh-add|ssh-keygen|security|gh auth|docker login)\b',
+]
+bind_ctrl_r = true
+bind_up_arrow = false
+bind_ai_resume = false
+enter_accept = false
+style = "compact"
+inline_height = 12
+
+[daemon]
+enabled = false
+autostart = false
+
+[pty_proxy]
+enabled = false
+
+[threads]
+enabled = false
+capture_tools = false

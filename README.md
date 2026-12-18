@@ -23,7 +23,7 @@ cd ~/dotfiles
 ./bootstrap --check
 ```
 
-Look for `Ghostty configuration valid`, paths beside the installed tools and `status --short --branch` on the last line. Docker can show as missing on the base install. The check reports missing tools without installing them.
+Look for `Ghostty configuration valid`, paths beside the installed tools and `status --short --branch` on the last line. Docker, Lazydocker and K9s can show as missing on the base install. The check reports missing tools without installing them.
 
 ## Ghostty
 
@@ -79,6 +79,56 @@ The shell keeps zsh-autocomplete, autosuggestions, syntax highlighting, Tab/Shif
   ```
 
 The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Zinit loads selected Oh My Zsh plugin snippets directly, so no Oh My Zsh installation is needed. Homebrew packages and unpinned plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed. The installer leaves old `~/.oh-my-zsh` and `~/powerlevel10k` directories alone.
+
+## Security on each Mac
+
+Run `./scripts/security` for a read-only local check of the firewall, FileVault, Time Machine destination and dedicated GitHub key. These settings require decisions or credentials on each Mac, so bootstrap leaves them alone.
+
+### Firewall and disk encryption
+
+Use **System Settings → Network → Firewall** or run `./scripts/security --firewall` in your own terminal and authenticate with macOS. This enables the application firewall while keeping existing app rules. Review **Options** and **General → Sharing** for services you no longer need. To see listening TCP processes visible to your user, run `lsof -nP -iTCP -sTCP:LISTEN`. A listener alone does not establish whether other devices can reach it. See [Apple’s firewall settings](https://support.apple.com/guide/mac-help/change-firewall-settings-on-mac-mh11783/mac).
+
+Check **Privacy & Security → FileVault**. If you enable it, keep the recovery method somewhere you can access without this Mac.
+
+### Encrypted Time Machine backup
+
+1. Connect a dedicated external drive, ideally at least twice the size of the internal drive. Confirm its name and capacity. If macOS asks to erase it, stop until you have safely copied anything you need elsewhere.
+2. Open **System Settings → General → Time Machine → Add Backup Disk**. Choose the external drive, select **Set Up Disk** and enable **Encrypt Backup**. Save the backup password somewhere accessible without the Mac.
+3. Choose **Back Up Now** from the Time Machine menu. Keep the disk connected until the first backup finishes.
+4. Check the latest successful backup in Time Machine and restore a disposable test file. A configured destination alone does not prove a backup is usable.
+
+Follow [Apple’s Time Machine guide](https://support.apple.com/en-us/104984) for setup and recovery. Never put the backup password or recovery key in this repository.
+
+### Protect the dedicated GitHub key
+
+After [setting up GitHub SSH](#github-over-hybrid-post-quantum-ssh), run these commands in your own terminal. If upgrading the previous managed SSH config, the first command backs it up before enabling macOS Keychain and one-hour automatic agent loading for GitHub.
+
+```sh
+cd ~/dotfiles
+./scripts/github-ssh
+./scripts/security --protect-github
+./scripts/security
+```
+
+The protection step targets only `~/.ssh/id_ed25519_github_git`. Enter a new, nonempty passphrase twice in the hidden `ssh-keygen` prompt and unlock the key for `ssh-add --apple-use-keychain`. Save your passphrase in a password manager. Never paste it into chat or a shell command. An already protected key skips the change and goes directly to Keychain enrollment. If enrollment fails after encryption, keep the new passphrase and run the protection command again.
+
+The public key stays the same. The final authentication test contacts GitHub. Adding a passphrase cannot revoke earlier copies of a key. For suspected exposure, replace the key and revoke the old one. See [GitHub’s SSH agent guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+
+## Developer tools
+
+Open a new login shell after bootstrap. The base Brewfile includes the first five tools. The developer install adds Lazydocker, Docker Desktop and K9s.
+
+| Tool | How to use it |
+| --- | --- |
+| LazyGit | Run `lg` in a repo or press `Space g g` in LazyVim. |
+| Delta | `git diff`, `git log` and `git show` use Delta in a terminal. Use `git --no-pager diff` for plain output. |
+| bat | Run `bat README.md` for highlighted source. The standard `cat` command stays unchanged. |
+| Atuin | Press **Ctrl+R** to search. Enter places a result on the command line for review. Up and Down keep the existing shell behavior. |
+| direnv | Review the project’s `.envrc` before running `direnv allow`. It can execute shell code. Use `direnv deny` to revoke approval. |
+| Lazydocker | Start Docker Desktop, verify `docker context show` and run `lzd`. |
+| K9s | Check `kube-where` first. Run `k9s --readonly` for inspection. Try `:po`, `:dp`, `:sts`, `:ds`, `:ev` and `:ing`. |
+
+The [Atuin template](config/atuin/config.toml) starts with new commands only. It disables automatic sync, daemon startup, output capture and AI thread capture. The database stays on your Mac unless you configure sharing or sync yourself. The template filters leading spaces and common secret patterns. Filters can miss secrets, so use hidden prompts or a password manager. This does not change what other tools log. Existing Atuin configurations take precedence. Check `atuin info` to see the active paths.
 
 ## tmux workspaces
 
@@ -153,6 +203,7 @@ Enable once per Mac after GitHub accepts a dedicated authentication key. Use Ope
 
 | Templates | Destination on the Mac |
 | --- | --- |
+| [Atuin preferences](config/atuin/config.toml) | `~/.atuin/config.toml` on a fresh install |
 | [Git ignore](config/git/ignore) | `~/.config/git/ignore` |
 | [GitHub CLI](config/gh/config.yml) | `~/.config/gh/config.yml` |
 | [btop](config/btop/btop.conf) | `~/.config/btop/btop.conf` |
@@ -175,7 +226,7 @@ git pull --ff-only
 ./bootstrap --check
 ```
 
-Use `--link` to refresh links and add missing settings without installing packages. If Starship is missing, run `./bootstrap` to install the base packages before opening the new shell. Use `--dev` to pick up new packages too. Use `--shell-only` to install the shell and Node baseline and apply settings without running Homebrew; Starship must already be installed in that mode.
+Run `./bootstrap --dev` after pulling new Brewfile entries. Use `--link` to refresh links and add missing settings without installing packages. If Starship is missing, run `./bootstrap` to install the base packages before opening the new shell. Use `--shell-only` to install the shell and Node baseline and apply settings without running Homebrew; Starship must already be installed in that mode.
 
 To share a preference from an app, compare the local file with its template and edit only the portable fields in the repo. For example, to share a VS Code change, run these commands from `~/dotfiles`. Review the diff locally before committing.
 

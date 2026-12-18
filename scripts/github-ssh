@@ -24,6 +24,14 @@ if [[ ${1:-} == --check ]]; then exit; fi
 umask 077
 file="$HOME/.ssh/github-mlkem.conf"
 if [[ -e $file || -L $file ]]; then
+  # Upgrade only the exact previous managed file. Preserve custom SSH settings.
+  if [[ ! -L $file ]] && sed '/^    UseKeychain yes$/d; /^    AddKeysToAgent 1h$/d' "$root/config/ssh/github.conf" | cmp -s - "$file"; then
+    mkdir -p "$HOME/dotfiles-backup"
+    backup=$(mktemp -d "$HOME/dotfiles-backup/ssh.XXXXXXXX")
+    cp "$file" "$backup/github-mlkem.conf"
+    cp "$root/config/ssh/github.conf" "$file"
+    echo "SSH backup: $backup"
+  fi
   cmp -s "$root/config/ssh/github.conf" "$file" || { echo "Review existing $file"; exit 1; }
 else
   cp "$root/config/ssh/github.conf" "$file"

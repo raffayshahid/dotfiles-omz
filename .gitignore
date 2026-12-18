@@ -11,3 +11,10 @@ config/gh/hosts.yml
 config/docker/config.json
 config/k9s/clusters/
 config/*/mcp.json
+.ssh/
+.envrc
+.direnv/
+.atuin/
+*.db
+*.db-wal
+*.db-shm

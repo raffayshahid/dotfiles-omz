@@ -7,3 +7,8 @@ aliases:
   ro: roles
   rb: rolebindings
   np: networkpolicies
+  po: pods
+  sts: statefulsets
+  ds: daemonsets
+  ev: events
+  ing: ingresses

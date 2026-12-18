@@ -13,7 +13,7 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
-  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza zoxide atuin bat direnv delta lazygit node npm pnpm docker lazydocker k9s; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
   ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
   if [[ -x $ghostty ]]; then
     "$ghostty" +validate-config
@@ -136,6 +136,12 @@ seed_file() {
   echo "Created $2"
 }
 support="Library/Application Support"
+if [[ -z ${ATUIN_HOME:-} && -z ${ATUIN_CONFIG_DIR:-} && ! -e "$HOME/.config/atuin/config.toml" ]]; then
+  previous_umask=$(umask)
+  umask 077
+  seed_file atuin/config.toml .atuin/config.toml
+  umask "$previous_umask"
+fi
 seed_file zshrc.local.example .zshrc.local
 seed_file git/ignore .config/git/ignore
 seed_file gh/config.yml .config/gh/config.yml

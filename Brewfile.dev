@@ -2,6 +2,7 @@ brew "go"
 brew "awscli"
 brew "kubernetes-cli"
 brew "k9s"
+brew "lazydocker"
 brew "minikube"
 brew "libpq", link: true
 brew "trivy"

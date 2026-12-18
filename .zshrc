@@ -75,6 +75,8 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
 fi
 
 alias c=clear
+(( $+commands[lazygit] )) && alias lg=lazygit
+(( $+commands[lazydocker] )) && alias lzd=lazydocker
 alias nb='notion boxy'
 export CLICOLOR=1
 export LSCOLORS="GxFxCxDxBxegedabagaced"
@@ -112,9 +114,17 @@ _user_shell_integrations() {
 
   [[ -r "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
   [[ ! -r ~/.zshrc.local ]] || source ~/.zshrc.local
+  if (( $+commands[direnv] && ! $+functions[_direnv_hook] )); then
+    eval "$(direnv hook zsh)"
+  fi
   (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
   (( $+commands[fzf] )) && source <(fzf --zsh)
 
+  # Bind Ctrl-R after fzf. Leave Up and Down to zsh-autocomplete.
+  if (( $+commands[atuin] )) && [[ -r "$HOME/.atuin/config.toml" || -r "$HOME/.config/atuin/config.toml" || -n ${ATUIN_HOME:-}${ATUIN_CONFIG_DIR:-} ]]; then
+    eval "$(atuin init zsh)"
+    ZSH_AUTOSUGGEST_STRATEGY=(history atuin)
+  fi
   zmodload zsh/complist
   bindkey '^I' menu-select
   [[ -n ${terminfo[kcbt]-} ]] && bindkey "$terminfo[kcbt]" menu-select

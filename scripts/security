@@ -1,0 +1,49 @@
+#!/bin/bash
+# macOS only. No argument performs local, read-only checks.
+set -euo pipefail
+firewall=/usr/libexec/ApplicationFirewall/socketfilterfw
+key="$HOME/.ssh/id_ed25519_github_git"
+case ${1:---check} in
+  --check)
+    "$firewall" --getglobalstate
+    /usr/bin/fdesetup status
+    if /usr/bin/tmutil destinationinfo 2>/dev/null | grep -q 'Kind'; then
+      echo 'Time Machine destination configured. Check the latest backup in System Settings.'
+    else
+      echo 'Time Machine destination missing or unavailable.'
+    fi
+    if [[ -f "$key" ]]; then
+      stat -f 'GitHub private key permissions: %Sp' "$key"
+      if /usr/bin/ssh-keygen -y -P '' -f "$key" >/dev/null 2>&1; then
+        echo 'GitHub key opens without a passphrase.'
+      else
+        echo 'GitHub key requires a passphrase or is unreadable.'
+      fi
+    else
+      echo 'Dedicated GitHub key absent.'
+    fi
+    ;;
+  --firewall)
+    sudo "$firewall" --setglobalstate on
+    "$firewall" --getglobalstate
+    ;;
+  --protect-github)
+    [[ -t 0 && -t 1 ]] || { echo 'Run interactively in your own terminal.'; exit 1; }
+    [[ -f $key && -O $key && ! -L $key && -f $key.pub ]] || { echo 'Check the dedicated GitHub key pair first.'; exit 1; }
+    /usr/bin/ssh-keygen -lf "$key.pub"
+    if /usr/bin/ssh-keygen -y -P '' -f "$key" >/dev/null 2>&1; then
+      actual=$(/usr/bin/ssh-keygen -y -P '' -f "$key" | awk '{print $1, $2}')
+      [[ $actual == "$(awk '{print $1, $2}' "$key.pub")" ]] || { echo 'Public key mismatch. Stopping.'; exit 1; }
+      echo 'Enter a new nonempty passphrase twice. Save it in your password manager.'
+      /usr/bin/ssh-keygen -p -a 100 -f "$key"
+      if /usr/bin/ssh-keygen -y -P '' -f "$key" >/dev/null 2>&1; then
+        echo 'No passphrase was set. Run this command again.'
+        exit 1
+      fi
+    fi
+    echo 'Unlock the key to add its passphrase to your macOS Keychain.'
+    /usr/bin/ssh-add --apple-use-keychain -t 3600 "$key"
+    "$(dirname "$0")/github-ssh" --check
+    ;;
+  *) echo 'Usage: ./scripts/security [--check|--firewall|--protect-github]' >&2; exit 2 ;;
+esac
