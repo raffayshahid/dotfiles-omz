@@ -1,0 +1,112 @@
+#!/usr/bin/python3
+"""Preview, apply, recapture or restore the individual keys in config/macos.json."""
+import argparse
+import json
+import os
+from pathlib import Path
+import plistlib
+import shlex
+import subprocess
+import sys
+import tempfile
+
+CONFIG = Path(__file__).resolve().parents[1] / "config/macos.json"
+TYPES = {bool: "-bool", int: "-int", float: "-float", str: "-string"}
+
+
+def defaults(domain, action, *args):
+    name, _, scope = domain.partition("@")
+    if scope not in ("", "currentHost"):
+        raise ValueError(f"Unknown scope: {scope}")
+    cmd = ["/usr/bin/defaults"] + (["-currentHost"] if scope else [])
+    return subprocess.check_output(cmd + [action, name, *args])
+
+
+def snapshot(config):
+    result = {}
+    for domain, keys in config.items():
+        live = plistlib.loads(defaults(domain, "export", "-"))
+        result[domain] = {}
+        for key, expected in keys.items():
+            value = live.get(key)
+            if type(expected) not in TYPES or (value is not None and type(value) not in TYPES):
+                raise ValueError(f"Unsupported preference type: {domain} {key}")
+            result[domain][key] = value
+    return result
+
+
+def same(a, b):
+    return type(a) is type(b) and a == b
+
+
+def plan(config, current):
+    return [[domain, key, current[domain][key], wanted]
+            for domain, keys in config.items() for key, wanted in keys.items()
+            if not same(current[domain][key], wanted)]
+
+
+def apply(changes, config):
+    if not changes:
+        return
+    folder = Path.home() / "dotfiles-backup"
+    folder.mkdir(parents=True, exist_ok=True)
+    backup = Path(tempfile.mkdtemp(prefix="macos.", dir=folder)) / "before.json"
+    backup.write_text(json.dumps(changes, indent=2) + "\n")
+    print("Undo with ./scripts/macos --restore", shlex.quote(str(backup)), flush=True)
+    for domain, key, _, value in changes:
+        if value is None:
+            defaults(domain, "delete", key)
+        else:
+            defaults(domain, "write", key, TYPES[type(value)], json.dumps(value) if type(value) is bool else str(value))
+    live = snapshot(config)
+    for domain, key, _, value in changes:
+        if not same(live[domain][key], value):
+            raise RuntimeError(f"Verification failed: {domain} {key}")
+    print(f"Verified {len(changes)} changes. Sign out and back in to refresh macOS.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="back up and apply differences")
+    mode.add_argument("--capture", action="store_true", help="refresh tracked values in the checkout")
+    mode.add_argument("--restore", type=Path, metavar="BACKUP", help="undo unchanged entries from a backup")
+    args = parser.parse_args()
+    if sys.platform != "darwin" or os.geteuid() == 0:
+        parser.error("Run as your normal macOS user.")
+    config = json.loads(CONFIG.read_text())
+    current = snapshot(config)
+    if args.restore:
+        changes = []
+        for domain, key, before, after in json.loads(args.restore.read_text()):
+            if domain not in current or key not in current[domain]:
+                raise ValueError(f"Unmanaged preference: {domain} {key}")
+            value = current[domain][key]
+            if same(value, after):
+                changes.append([domain, key, value, before])
+            elif not same(value, before):
+                print(f"Kept newer value: {domain} {key}")
+        apply(changes, config)
+        return
+    changes = plan(config, current)
+    print(f"{len(changes)} differences across {sum(map(len, config.values()))} tracked preferences.")
+    for domain, key, before, after in changes:
+        old, new = (after, before) if args.capture else (before, after)
+        print(f"{domain} {key}: {old!r} -> {new!r}")
+    if args.apply:
+        apply(changes, config)
+    elif args.capture:
+        for domain, key, live, _ in changes:
+            if live is not None:
+                config[domain][key] = live
+            else:
+                print(f"Kept repo value for unset key: {domain} {key}")
+        CONFIG.write_text(json.dumps(config, indent=2) + "\n")
+        print("Review with git diff -- config/macos.json")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))

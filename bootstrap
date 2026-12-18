@@ -157,3 +157,6 @@ if [[ $mode == --setup || $mode == --dev ]]; then
   "$root/scripts/keyboard"
 fi
 echo 'Configuration linked. Open a new login shell.'
+if [[ $mode == --setup || $mode == --dev ]]; then
+  echo "Optional macOS preferences: preview with ./scripts/macos and apply with ./scripts/macos --apply"
+fi

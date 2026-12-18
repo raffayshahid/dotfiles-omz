@@ -25,6 +25,37 @@ cd ~/dotfiles
 
 Look for `Ghostty configuration valid`, paths beside the installed tools and `status --short --branch` on the last line. Docker, Lazydocker and K9s can show as missing on the base install. The check reports missing tools without installing them.
 
+## macOS preferences
+
+After bootstrap, run the first command from `~/dotfiles` to preview changes. Run the second only when you want to apply them. Routine installs and updates leave these macOS settings alone.
+
+```sh
+./scripts/macos
+./scripts/macos --apply
+```
+
+The [preference profile](config/macos.json) records explicitly saved settings from macOS 27.0.1. Run as your own user without sudo. Close System Settings before applying. Sign out and back in when convenient to refresh settings that apps cache.
+
+| Area | Examples |
+| --- | --- |
+| Finder | Icon view, path bar, sidebar and desktop drive visibility |
+| Dock | Size 67, recent apps hidden and bottom-right hot corner |
+| Keyboard | Key repeat 2, initial delay 15, automatic capitalization and period substitution |
+| Trackpad | Tracking speed, click pressure, secondary click, scroll, pinch, rotate and swipe gestures for built-in and Bluetooth trackpads |
+
+The script writes individual keys and verifies them. Host-specific gestures use the destination Mac’s current host. The profile excludes device identifiers, Dock app and folder lists, recent items, iCloud configuration and personal paths. It leaves unspecified settings at their existing values. Some gestures depend on hardware and macOS version. [Caps Lock as Escape](#caps-lock-as-escape) is managed separately.
+
+**Undo changes.** Before writing, the script prints a restore command using a private backup in `~/dotfiles-backup/macos.*/before.json`. Run that exact command from the checkout, including after an interrupted apply. Restore removes keys that were previously unset and skips values changed since the run. Use the newest backup first. This is separate from the bootstrap link backup.
+
+**Save future changes.** Adjust settings on your Mac, then run the following commands. Capture updates only keys already listed in the profile. If macOS stops storing a key explicitly, capture keeps its previous repo value and flags it for review.
+
+```sh
+./scripts/macos --capture
+git diff -- config/macos.json
+```
+
+Review and commit the profile to share the changes. To test the script in a disposable preference domain, run `/usr/bin/python3 tests/macos.py`.
+
 ## Ghostty
 
 Ghostty uses the Arizona Monsoon theme, JetBrains Mono Nerd Font Mono at 14 pt, an opaque background, a matching title bar, Option as Alt and a 10,000-line scrollback target.
