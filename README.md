@@ -1,6 +1,6 @@
 # Set up a Mac for development
 
-This repo sets up Zsh, Powerlevel10k, Git, Ghostty, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
+This repo sets up Zsh, Powerlevel10k, Git, Ghostty, tmux, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
 
 ## Start on a new Mac
 
@@ -72,6 +72,63 @@ If you have existing editor settings, merge the four `terminal.*` entries from [
 
 The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Homebrew packages and Zinit plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed.
 
+## tmux workspaces
+
+Open a new login shell and run `t` for the **main** session or `t api` for a named session. Inside tmux, the same command switches sessions. Use simple names without dots or colons. Press **Ctrl+B**, release, then press a key below.
+
+| Key | Action |
+| --- | --- |
+| `c` / `\|` / `-` | New window / split right / split below in the current folder |
+| `h j k l` | Move left, down, up or right |
+| `z` / `w` | Zoom a pane / choose a window |
+| `[` then `v`, move, `y` | Select and copy to the macOS clipboard |
+| `S` / `d` / `r` | Save layout / detach / reload tmux configuration |
+
+Detach to leave processes running. After a restart, `t api` recreates the windows, pane layout and working directories saved at the last detach or manual save. It starts fresh shells. Save before rebooting and save editor buffers separately. Snapshots in `~/.local/state/dotfiles/tmux/` contain local paths, never commands or scrollback. An existing `~/.tmux.conf` can take precedence over the linked XDG config.
+
+## Neovim
+
+Run `nvim` from the project root. On first use, open a source file and let Mason finish installing tools. Use `:Mason` to check progress, `:checkhealth vim.lsp` to inspect attached servers and `:ConformInfo` to see formatters. Go tools require Go from the developer install.
+
+| Files | Language server | Formatter |
+| --- | --- | --- |
+| Go | gopls | gofmt |
+| TypeScript, JavaScript and React | ts_ls | Prettier |
+| Python | Pyright | Ruff |
+| YAML | yaml-language-server | Prettier |
+| Dockerfile | docker-langserver | — |
+
+Use `gd` to jump to a definition, `K` for hover, `Space c a` for code actions, `Space c f` to format and `Space c d` for line diagnostics. In a Git buffer, use `Space g H` to preview a change, `Space g h s` to stage it and `Space g h b` for line blame. Use `Space q s` to restore the editor session for the current directory.
+
+## Caps Lock as Escape
+
+Both `./bootstrap` and `./bootstrap --dev` run `./scripts/keyboard`. To apply the mapping alone, run that script from the repo. It maps Caps Lock to Escape immediately and registers a per-user LaunchAgent at login. Newly connected keyboards are checked every 30 seconds. The script preserves other HID mappings. The login screen before sign-in is outside its scope.
+
+- Verify with `/usr/bin/python3 scripts/caps-escape.py --check` and `launchctl print "gui/$(id -u)/local.dotfiles.caps-escape"`.
+- To stop the agent and restore the saved Caps mappings on attached keyboards, run `./scripts/keyboard --remove`. This is separate from the bootstrap link rollback. Settings configured in macOS Modifier Keys remain in effect.
+
+## GitHub over hybrid post-quantum SSH
+
+Enable once per Mac after GitHub accepts a dedicated authentication key. Use OpenSSH 9.9 or newer with `mlkem768x25519-sha256`. [OpenSSH explains the key exchange](https://www.openssh.org/pq.html). It combines ML-KEM and X25519 for transport. Ed25519 authenticates the Mac. Commit and tag signing settings stay unchanged.
+
+1. Generate a fresh key only if the path is unused. Keep the private file on this Mac. If you set a passphrase, load the key with `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_github_git` before setup.
+
+   ```sh
+   mkdir -p ~/.ssh
+   ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_github_git -C "GitHub Git transport"
+   pbcopy < ~/.ssh/id_ed25519_github_git.pub
+   ```
+
+2. Add the public key as an **Authentication Key** in [GitHub SSH settings](https://github.com/settings/ssh/new). For a first connection, run `ssh -T -i ~/.ssh/id_ed25519_github_git -o KexAlgorithms=mlkem768x25519-sha256 git@github.com`. Compare the host fingerprint with [GitHub’s published fingerprints](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) before trusting it. GitHub’s success greeting normally exits with status 1.
+3. From this repo, run `./scripts/github-ssh`. It tests authentication first, backs up existing SSH config before adding an include and enables [github.inc](github.inc) globally. Git rewrites standard `https://github.com/` remotes to SSH. The SSH rule requires hybrid key exchange for `github.com`. Other hosts, browser and API traffic are outside this rule.
+
+   ```sh
+   git remote get-url origin
+   GIT_SSH_COMMAND='ssh -v' git ls-remote origin HEAD 2>&1 | grep -E 'kex: algorithm:|HEAD$'
+   ```
+
+   Expect `mlkem768x25519-sha256` and the remote HEAD hash. If the network blocks SSH or another account needs a different key, run `./scripts/github-ssh --disable` to remove the managed includes. Explicit SSH remotes remain SSH. The key stays registered until you revoke it on GitHub.
+
 ## Where settings live
 
 **Live settings** use symlinks or a Git include. Edits in the checkout take effect when you reload the tool. The installer backs up conflicting paths, including the entire previous `~/.config/nvim` directory.
@@ -81,6 +138,7 @@ The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pn
 | Zsh and prompt | `.zshenv`, `.zprofile`, `.zshrc`, `.p10k.zsh` |
 | Git defaults and aliases | [git.inc](git.inc) adds `git st`, `git graph`, `git staged` and `git last` |
 | Ghostty | [config/ghostty/config](config/ghostty/config) → `~/.config/ghostty/config` |
+| tmux | [config/tmux/tmux.conf](config/tmux/tmux.conf) and [scripts/tmux-workspace](scripts/tmux-workspace) |
 | LazyVim and plugin lockfile | [nvim/](nvim/) |
 
 **App settings** are copied only when missing. Apps can rewrite these files and store private information in them. Existing files and symlinks stay untouched, even after a pull.

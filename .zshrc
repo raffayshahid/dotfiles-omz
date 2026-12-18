@@ -109,3 +109,17 @@ if (( $+commands[eza] )); then
     alias lt='eza --tree --level=2 --icons=auto --color=auto --group-directories-first'
 fi
 [[ ! -r ~/.zshrc.local ]] || source ~/.zshrc.local
+
+# Reattach to a named workspace without nesting tmux servers.
+t() {
+  local session=${1:-main}
+  if [[ -x "$HOME/.config/tmux/workspace" ]]; then
+    "$HOME/.config/tmux/workspace" restore "$session" || return
+  fi
+  if [[ -n $TMUX ]]; then
+    tmux has-session -t "=$session" 2>/dev/null || tmux new-session -d -s "$session" || return
+    tmux switch-client -t "=$session"
+  else
+    tmux new-session -A -s "$session"
+  fi
+}

@@ -1,0 +1,42 @@
+#!/bin/bash
+# Enable only after the dedicated key works with GitHub.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd -P)
+key="$HOME/.ssh/id_ed25519_github_git"
+config="$HOME/.ssh/config"
+header='Include ~/.ssh/github-mlkem.conf'
+if [[ ${1:-} == --disable ]]; then
+  git config --global --fixed-value --unset-all include.path "$root/github.inc" || true
+  if [[ -f $config && $(head -n 1 "$config") == "$header" ]]; then
+    sed -i '' '1d' "$config"
+  fi
+  exit
+fi
+[[ -f $key && -f $key.pub ]] || { echo "Create and register $key.pub first (see README)."; exit 1; }
+ssh -Q kex | grep -Fx mlkem768x25519-sha256 >/dev/null || { echo 'Use OpenSSH 9.9 or newer.'; exit 1; }
+# GitHub exits 1 even on successful ssh -T. Check the message instead.
+reply=$(ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=10 \
+  -o IdentitiesOnly=yes -o KexAlgorithms=mlkem768x25519-sha256 -i "$key" git@github.com 2>&1) || true
+echo "$reply"
+[[ $reply == *"successfully authenticated"* ]] || exit 1
+if [[ ${1:-} == --check ]]; then exit; fi
+umask 077
+file="$HOME/.ssh/github-mlkem.conf"
+if [[ -e $file || -L $file ]]; then
+  cmp -s "$root/config/ssh/github.conf" "$file" || { echo "Review existing $file"; exit 1; }
+else
+  cp "$root/config/ssh/github.conf" "$file"
+fi
+if [[ ! -f $config || $(head -n 1 "$config") != "$header" ]]; then
+  [[ ! -L $config ]] || { echo "Add $header at the start of your managed SSH config."; exit 1; }
+  mkdir -p "$HOME/dotfiles-backup"
+  backup=$(mktemp -d "$HOME/dotfiles-backup/ssh.XXXXXXXX")
+  if [[ -f $config ]]; then cp "$config" "$backup/config"; fi
+  echo "SSH backup: $backup"
+  { echo "$header"; if [[ -f $backup/config ]]; then cat "$backup/config"; fi; } > "$config"
+fi
+ssh -G github.com 2>/dev/null | grep -Fx 'kexalgorithms mlkem768x25519-sha256' >/dev/null
+if ! git config --global --get-all include.path | grep -Fx "$root/github.inc" >/dev/null; then
+  git config --global --add include.path "$root/github.inc"
+fi

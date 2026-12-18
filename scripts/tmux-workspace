@@ -1,0 +1,57 @@
+#!/usr/bin/python3
+"""Restore shell directories and pane layout only. Never replay commands."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+state = Path.home() / ".local/state/dotfiles/tmux"
+os.umask(0o077)
+
+
+def tmux(*args):
+    return subprocess.check_output(["tmux", *args], text=True).rstrip("\n")
+
+
+def snapshot(name):
+    return state / (hashlib.sha256(name.encode()).hexdigest() + ".json")
+
+
+def save():
+    state.mkdir(parents=True, exist_ok=True)
+    for session in tmux("list-sessions", "-F", "#{session_id}").splitlines():
+        name = tmux("display-message", "-p", "-t", session, "#{session_name}")
+        windows = []
+        for win in tmux("list-windows", "-t", session, "-F", "#{window_id}").splitlines():
+            panes = tmux("list-panes", "-t", win, "-F", "#{pane_id}").splitlines()
+            paths = [tmux("display-message", "-p", "-t", pane, "#{pane_current_path}") for pane in panes]
+            layout = tmux("display-message", "-p", "-t", win, "#{window_layout}")
+            windows.append([paths, layout])
+        file = snapshot(name)
+        tmp = file.with_suffix(f".{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(windows))
+        tmp.replace(file)
+
+
+def start(name):
+    file = snapshot(name)
+    if not file.exists():
+        return
+    if subprocess.run(["tmux", "has-session", "-t", "=" + name], stderr=subprocess.DEVNULL).returncode == 0:
+        return
+    for i, (paths, layout) in enumerate(json.loads(file.read_text())):
+        paths = [p if Path(p).is_dir() else str(Path.home()) for p in paths]
+        command = ["new-window", "-t", "=" + name + ":"] if i else ["new-session", "-s", name, "-x", "160", "-y", "48"]
+        win = tmux(*command, "-d", "-P", "-F", "#{window_id}", "-c", paths[0])
+        for path in paths[1:]:
+            tmux("split-window", "-d", "-t", win, "-c", path)
+            tmux("select-layout", "-t", win, "tiled")
+        tmux("select-layout", "-t", win, layout)
+
+
+if sys.argv[1] == "save":
+    save()
+else:
+    start(sys.argv[2])

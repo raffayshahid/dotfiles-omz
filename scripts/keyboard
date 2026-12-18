@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+script="$PWD/caps-escape.py"
+label=local.dotfiles.caps-escape
+domain="gui/$(id -u)"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+if [[ ${1:-} == --remove ]]; then
+  launchctl bootout "$domain/$label" 2>/dev/null || true
+  if [[ -f $plist ]]; then unlink "$plist"; fi
+  exec /usr/bin/python3 "$script" --restore
+fi
+/usr/bin/python3 "$script" --check
+mkdir -p "$(dirname "$plist")"
+/usr/bin/python3 - "$plist" "$script" "$label" <<'PY'
+import plistlib, sys
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump(dict(Label=sys.argv[3], ProgramArguments=["/usr/bin/python3", sys.argv[2]],
+                       RunAtLoad=True, StartInterval=30, ProcessType="Background"), f)
+PY
+launchctl bootout "$domain/$label" 2>/dev/null || true
+launchctl bootstrap "$domain" "$plist"

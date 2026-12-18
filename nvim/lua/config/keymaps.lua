@@ -1,8 +1,3 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
-
--- Cmd + Esc (forwarded by terminal as F13)
-vim.keymap.set("n", "<F13>", vim.lsp.buf.definition, {
-  desc = "Go to Definition",
-})
+local map = vim.keymap.set
+map("n", "<F13>", vim.lsp.buf.definition, { desc = "Go to definition" })
+map("n", "<leader>gH", "<cmd>Gitsigns preview_hunk<cr>", { desc = "Preview Git hunk" })

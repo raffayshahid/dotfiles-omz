@@ -13,7 +13,7 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
-  /bin/zsh -lic 'for tool in git gh nvim fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  /bin/zsh -lic 'for tool in git gh nvim tmux fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
   ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
   if [[ -x $ghostty ]]; then
     "$ghostty" +validate-config
@@ -119,6 +119,8 @@ if [[ -L $legacy && $(readlink "$legacy") == "$root/iterm2.json" && ! -e $legacy
   mv "$legacy" "$backup/iterm2-link"
   printf 'if [[ ! -e %q && ! -L %q && -L %q ]]; then mv %q %q; fi\n' "$legacy" "$legacy" "$backup/iterm2-link" "$backup/iterm2-link" "$legacy" >> "$backup/restore"
 fi
+link_file "$root/config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf"
+link_file "$root/scripts/tmux-workspace" "$HOME/.config/tmux/workspace"
 link_file "$root/nvim" "$HOME/.config/nvim"
 if ! git config --global --get-all include.path | grep -Fxq "$root/git.inc"; then
   begin_backup
@@ -146,4 +148,7 @@ seed_file vscode/settings.json "$support/Code/User/settings.json"
 seed_file vscode/keybindings.json "$support/Code/User/keybindings.json"
 seed_file cursor/settings.json "$support/Cursor/User/settings.json"
 seed_file cursor/keybindings.json "$support/Cursor/User/keybindings.json"
+if [[ $mode == --setup || $mode == --dev ]]; then
+  "$root/scripts/keyboard"
+fi
 echo 'Configuration linked. Open a new login shell.'

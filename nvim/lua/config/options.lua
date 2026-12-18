@@ -5,3 +5,7 @@ vim.opt.scrolloff = 6
 vim.opt.sidescrolloff = 8
 vim.opt.splitkeep = "screen"
 vim.opt.inccommand = "split"
+vim.opt.splitbelow = true
+vim.opt.splitright = true
+vim.opt.confirm = true
+vim.opt.updatetime = 250
