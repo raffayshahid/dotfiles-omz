@@ -10,6 +10,8 @@ import plistlib
 import re
 import subprocess
 import sys
+import shutil
+import tempfile
 import time
 
 ROOT = Path.home() / "Downloads"
@@ -128,7 +130,37 @@ def undo():
         move(batch, batch.with_suffix(".restored"))
 
 
+def build_app():
+    source = Path(__file__).resolve()
+    app = Path.home() / "Applications/Downloads Sorter.app"
+    app.parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=app.parent) as tmp:
+        bundle = Path(tmp) / app.name
+        contents = bundle / "Contents"
+        (contents / "MacOS").mkdir(parents=True)
+        (contents / "Resources").mkdir()
+        info = dict(CFBundleIdentifier=LABEL, CFBundleName="Downloads Sorter", CFBundleVersion="1",
+                    CFBundlePackageType="APPL", CFBundleExecutable="Sorter", LSUIElement=True,
+                    NSDownloadsFolderUsageDescription="Organize finished downloads into local folders by filename.")
+        (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+        subprocess.run(["/usr/bin/xcrun", "clang", "-fobjc-arc", "-framework", "Foundation",
+                        str(source.parents[1] / "config/downloads/Sorter.m"),
+                        "-o", str(contents / "MacOS/Sorter")], check=True)
+        shutil.copyfile(source, contents / "Resources/downloads")
+        subprocess.run(["/usr/bin/codesign", "--sign", "-", str(bundle)], check=True)
+        if app.exists():
+            previous = app / "Contents/Info.plist"
+            if app.is_symlink() or plistlib.loads(previous.read_bytes()).get("CFBundleIdentifier") != LABEL:
+                raise ValueError("Unrelated app exists at destination")
+            move(app, STATE / ("old-" + str(time.time_ns()) + ".app"))
+        move(bundle, app)
+    return app
+
+
 def agent(install):
+    if install:
+        STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+        app = build_app()
     label = DOMAIN + "/" + LABEL
     if subprocess.run(["launchctl", "print", label], stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL).returncode == 0:
@@ -138,7 +170,7 @@ def agent(install):
     if install:
         PLIST.parent.mkdir(parents=True, exist_ok=True)
         with PLIST.open("xb") as out:
-            plistlib.dump(dict(Label=LABEL, ProgramArguments=["/usr/bin/python3", str(Path(__file__).resolve()), "--run"],
+            plistlib.dump(dict(Label=LABEL, ProgramArguments=["/usr/bin/open", "-g", "-W", str(app)],
                                RunAtLoad=True, StartInterval=120, ProcessType="Background"), out)
         subprocess.run(["launchctl", "bootstrap", DOMAIN, str(PLIST)], check=True)
 
