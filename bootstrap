@@ -14,6 +14,13 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
   /bin/zsh -lic 'for tool in git gh nvim fzf eza zoxide node npm pnpm docker; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
+  if [[ -x $ghostty ]]; then
+    "$ghostty" +validate-config
+    echo "Ghostty configuration valid"
+  else
+    echo "Ghostty missing from /Applications"
+  fi
   git config --get alias.st
   exit
 fi
@@ -104,7 +111,14 @@ if [[ -x $docker_root/bin/docker ]]; then
 fi
 if [[ $mode == --docker-links ]]; then exit 0; fi
 for name in .zshenv .zprofile .zshrc .p10k.zsh; do link_file "$root/$name" "$HOME/$name"; done
-link_file "$root/iterm2.json" "$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
+link_file "$root/config/ghostty/config" "$HOME/.config/ghostty/config"
+# Retire only the old profile link created by this checkout.
+legacy="$HOME/Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
+if [[ -L $legacy && $(readlink "$legacy") == "$root/iterm2.json" && ! -e $legacy ]]; then
+  begin_backup
+  mv "$legacy" "$backup/iterm2-link"
+  printf 'if [[ ! -e %q && ! -L %q && -L %q ]]; then mv %q %q; fi\n' "$legacy" "$legacy" "$backup/iterm2-link" "$backup/iterm2-link" "$legacy" >> "$backup/restore"
+fi
 link_file "$root/nvim" "$HOME/.config/nvim"
 if ! git config --global --get-all include.path | grep -Fxq "$root/git.inc"; then
   begin_backup

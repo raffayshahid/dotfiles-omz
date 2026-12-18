@@ -1,6 +1,6 @@
 # Set up a Mac for development
 
-This repo sets up Zsh, Powerlevel10k, Git, iTerm2, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
+This repo sets up Zsh, Powerlevel10k, Git, Ghostty, LazyVim and Node. The full install also adds Docker Desktop, Go, Rust, Kubernetes tools, database clients and cloud utilities.
 
 ## Start on a new Mac
 
@@ -16,14 +16,30 @@ cd ~/dotfiles
 
 Use `./bootstrap` for the smaller [base install](Brewfile). The `--dev` option adds [these packages](Brewfile.dev). Approve any macOS installer prompts. Save the printed rollback path if you have existing settings, especially an existing Neovim directory.
 
-4. Check the installation and start a login shell. The first shell may take a moment while Zinit downloads plugins and Powerlevel10k sets up gitstatus.
+4. Open **Ghostty** from Applications. Run the following commands there. The first shell may take a moment while Zinit downloads plugins and Powerlevel10k sets up gitstatus.
 
 ```sh
+cd ~/dotfiles
 ./bootstrap --check
-exec zsh -l
 ```
 
-Look for paths beside the installed tools and `status --short --branch` on the last line. Docker can show as missing on the base install. The check reports missing tools without installing them.
+Look for `Ghostty configuration valid`, paths beside the installed tools and `status --short --branch` on the last line. Docker can show as missing on the base install. The check reports missing tools without installing them.
+
+## Ghostty
+
+Ghostty follows the macOS appearance with GitHub Light and Dark Default themes. It uses JetBrains Mono Nerd Font Mono at 14 pt, an opaque background, a matching title bar, Option as Alt and a 10,000-line scrollback target.
+
+| Shortcut | Action |
+| --- | --- |
+| ⌘T | New tab |
+| ⌘D / ⌘⇧D | Split right / below |
+| ⌘⌥ + arrow | Focus a neighboring pane |
+| ⌥← / ⌥→ | Move by word in Zsh |
+| ⌘⇧, | Reload configuration |
+
+Edit `~/dotfiles/config/ghostty/config` and run `/Applications/Ghostty.app/Contents/MacOS/ghostty +validate-config` before reloading. Open a new window for title bar and scrollback changes. If settings look different, check for overrides in `~/Library/Application Support/com.mitchellh.ghostty/`.
+
+**Moving from iTerm2?** After pulling, run `./bootstrap` to install Ghostty and link the config. The installer retires the old checkout’s dangling profile link and leaves other profiles alone. Open Ghostty and test your prompt, shortcuts and Neovim before quitting iTerm2. The installer leaves app removal to you. The old custom ⌘⇧D binding now uses Ghostty’s split action.
 
 ## Finish setup
 
@@ -36,7 +52,6 @@ Look for paths beside the installed tools and `status --short --branch` on the l
   git st
   ```
 
-- **iTerm2** — Choose **Profiles → Developer** for JetBrains Mono Nerd Font 14, Option as Esc and 10,000 lines of scrollback. Your default profile stays unchanged.
 - **Neovim** — Run `nvim`, let the plugins install, then run `:Lazy restore` to apply the lockfile. Use `:checkhealth` for optional dependencies and `:Lazy check` for updates.
 - **Docker** — Open Docker Desktop and complete its setup. Run `docker info` and `docker compose version`. If the CLI is missing after an update, confirm the app is in `/Applications/Docker.app` and run `~/dotfiles/bootstrap --docker-links`.
 - **VS Code and Cursor** — Install either editor separately. For VS Code, enable the `code` shell command from the Command Palette, then install the selected themes, formatters and tools with the command below.
@@ -55,7 +70,7 @@ The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pn
 | --- | --- |
 | Zsh and prompt | `.zshenv`, `.zprofile`, `.zshrc`, `.p10k.zsh` |
 | Git defaults and aliases | [git.inc](git.inc) adds `git st`, `git graph`, `git staged` and `git last` |
-| iTerm2 dynamic profile | [iterm2.json](iterm2.json) |
+| Ghostty | [config/ghostty/config](config/ghostty/config) → `~/.config/ghostty/config` |
 | LazyVim and plugin lockfile | [nvim/](nvim/) |
 
 **App settings** are copied only when missing. Apps can rewrite these files and store private information in them. Existing files and symlinks stay untouched, even after a pull.

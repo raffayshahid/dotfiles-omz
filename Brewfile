@@ -9,4 +9,4 @@ brew "tmux"
 brew "btop"
 cask "font-meslo-lg-nerd-font"
 cask "font-jetbrains-mono-nerd-font"
-cask "iterm2" unless File.directory?("/Applications/iTerm.app")
+cask "ghostty" unless File.directory?("/Applications/Ghostty.app")
