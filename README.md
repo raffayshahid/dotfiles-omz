@@ -70,7 +70,11 @@ If you have existing editor settings, merge the four `terminal.*` entries from [
   while IFS= read -r id; do code --install-extension "$id"; done < ~/dotfiles/config/vscode/extensions.txt
   ```
 
-The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Homebrew packages and Zinit plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed.
+The initial Node toolchain uses Node 26.15.1, npm 12.2.3, Corepack 0.37.0 and pnpm 12.30.1. An existing nvm default stays in place. Zinit loads Powerlevel10k at the commit pinned in `.zshrc` and reads `~/.p10k.zsh` for its appearance. It loads selected Oh My Zsh plugin snippets directly, so no Oh My Zsh installation is needed. Homebrew packages and unpinned plugins can change upstream. Project-specific mise versions belong in each project. Install macFUSE and SSHFS separately if needed.
+
+### Migrate an existing prompt
+
+After pulling, open a new login shell with network access. Run `whence -w p10k zinit` and `git -C ~/.local/share/zinit/plugins/romkatv---powerlevel10k rev-parse HEAD`. Both functions should be present and the commit should match `.zshrc`. Check any private shell overrides before retiring an old `~/.oh-my-zsh` or `~/powerlevel10k` directory. The installer leaves those directories alone.
 
 ## tmux workspaces
 

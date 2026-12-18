@@ -84,14 +84,11 @@ if [[ -s "$NVM_DIR/nvm.sh" ]]; then
   [[ -r "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 fi
 
-for theme in "$HOME/.oh-my-zsh/custom/themes/powerlevel10k" "$HOME/powerlevel10k"; do
-  if [[ -r $theme/powerlevel10k.zsh-theme ]]; then
-    source "$theme/powerlevel10k.zsh-theme"
-    [[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
-    break
-  fi
-done
-unset theme
+if (( $+functions[zinit] )); then
+  zinit ice ver"a0c9dbe80be404ff58e3ce5d7cf312582e370635" pick"powerlevel10k.zsh-theme"
+  zinit light romkatv/powerlevel10k
+  [[ -r ~/.p10k.zsh ]] && source ~/.p10k.zsh
+fi
 bindkey '^I' menu-select
 [[ -n ${terminfo[kcbt]-} ]] && bindkey "$terminfo[kcbt]" menu-select
 alias c=clear

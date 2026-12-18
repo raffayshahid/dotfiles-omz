@@ -53,9 +53,6 @@ if [[ $mode == --setup || $mode == --dev ]]; then
 fi
 if [[ $mode == --setup || $mode == --dev || $mode == --shell-only ]]; then
   checkout https://github.com/zdharma-continuum/zinit.git "$HOME/.local/share/zinit/zinit.git" f466c8805d8890f76bed8cf0972e0f7310fc5fc9
-  if [[ ! -f $HOME/.oh-my-zsh/custom/themes/powerlevel10k/powerlevel10k.zsh-theme ]]; then
-    checkout https://github.com/romkatv/powerlevel10k.git "$HOME/powerlevel10k" a0c9dbe80be404ff58e3ce5d7cf312582e370635
-  fi
   export NVM_DIR="$HOME/.nvm"
   checkout https://github.com/nvm-sh/nvm.git "$NVM_DIR" 2c3c81460220c3164d991cfcd68f130dc85e25e2
   (
