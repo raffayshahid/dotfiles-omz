@@ -170,7 +170,7 @@ The public key stays the same. The final authentication test contacts GitHub. Ad
 
 ## Developer tools
 
-Open a new login shell after bootstrap. The base Brewfile includes the first five tools. The developer install adds Lazydocker, Docker Desktop and K9s.
+Open a new login shell after bootstrap. The base Brewfile includes the first six tools. The developer install adds Lazydocker, Docker Desktop and K9s.
 
 | Tool | How to use it |
 | --- | --- |
@@ -179,6 +179,7 @@ Open a new login shell after bootstrap. The base Brewfile includes the first fiv
 | bat | Run `bat README.md` for highlighted source. The standard `cat` command stays unchanged. |
 | Atuin | Press **Ctrl+R** to search. Enter places a result on the command line for review. Up and Down keep the existing shell behavior. |
 | direnv | Review the project’s `.envrc` before running `direnv allow`. It can execute shell code. Use `direnv deny` to revoke approval. |
+| Yazi | Run `yazi` to browse files in the terminal. Press `~` for help or `q` to quit. |
 | Lazydocker | Start Docker Desktop, verify `docker context show` and run `lzd`. |
 | K9s | Check `kube-where` first. Run `k9s --readonly` for inspection. Try `:po`, `:dp`, `:sts`, `:ds`, `:ev` and `:ing`. |
 

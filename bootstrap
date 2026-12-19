@@ -13,7 +13,7 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
-  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza zoxide atuin bat direnv delta lazygit node npm pnpm docker lazydocker k9s; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza yazi zoxide atuin bat direnv delta lazygit node npm pnpm docker lazydocker k9s; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
   ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
   if [[ -x $ghostty ]]; then
     "$ghostty" +validate-config
