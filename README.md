@@ -184,6 +184,8 @@ Open a new login shell after bootstrap. The base Brewfile includes the first sev
 | Lazydocker | Start Docker Desktop, verify `docker context show` and run `lzd`. |
 | K9s | Check `kube-where` first. Run `k9s --readonly` for inspection. Try `:po`, `:dp`, `:sts`, `:ds`, `:ev` and `:ing`. |
 
+Run `fman` to browse installed manuals with colored previews, or start with a query like `fman kubectl cp`. The number beside each name is the manual section, so `printf 1` and `printf 3` open different pages. Use the arrow keys to select, Shift+Up or Shift+Down to scroll the preview, Enter to open the manual, or Esc to cancel. In the manual, press `/` to search or `q` to quit.
+
 The [Atuin template](config/atuin/config.toml) starts with new commands only. It disables automatic sync, daemon startup, output capture and AI thread capture. The database stays on your Mac unless you configure sharing or sync yourself. The template filters leading spaces and common secret patterns. Filters can miss secrets, so use hidden prompts or a password manager. This does not change what other tools log. Existing Atuin configurations take precedence. Check `atuin info` to see the active paths.
 
 ## tmux workspaces

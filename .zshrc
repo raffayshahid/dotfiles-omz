@@ -151,6 +151,38 @@ function tl() {
   [[ -n $page ]] && tldr -- "$page"
 }
 
+# Read the installed pages on demand, including Homebrew pages missing from apropos.
+function fman() {
+  emulate -L zsh
+  local entry
+  local -a dirs
+  if ! (( $+commands[fzf] && $+commands[bat] )); then
+    print -u2 'fman requires fzf and bat. Install with brew install fzf bat.'
+    return 1
+  fi
+  dirs=(${(s.:.)"$(manpath)"})
+  entry=$(
+    print -rl -- $^dirs/man*/*(N:t) |
+      LC_ALL=C awk '
+        { sub(/\.(gz|bz2|xz|Z)$/, "") }
+        /^[^-[:space:]][^[:space:]]*\.[0-9nl][[:alnum:]]*$/ && !seen[$0]++ {
+          section = $0
+          sub(/^.*\./, "", section)
+          sub(/\.[^.]+$/, "")
+          print $0, section
+        }' |
+      fzf --layout=reverse --border --no-multi \
+        --prompt='📖 MAN > ' --query="$*" \
+        --preview='MANWIDTH=$FZF_PREVIEW_COLUMNS man {2} {1} | col -bx | bat --language=man --style=plain --color=always --paging=never' \
+        --preview-window='right:65%:wrap' \
+        --bind='shift-up:preview-up,shift-down:preview-down'
+  ) || {
+    [[ $? == 130 ]] && return 0
+    return 1
+  }
+  [[ -n $entry ]] && man "${entry##* }" "${entry% *}"
+}
+
 function kube-where() {
   if (( $# )); then
     print -ru2 -- 'Usage: kube-where (inspects the current shell configuration)'
