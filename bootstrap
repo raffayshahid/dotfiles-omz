@@ -13,7 +13,7 @@ if [[ $mode == --check ]]; then
   /bin/zsh -n .zshenv
   /bin/zsh -n .zshrc
   /bin/zsh -n .zprofile
-  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza yazi zoxide atuin bat direnv delta lazygit node npm pnpm docker lazydocker k9s; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
+  /bin/zsh -lic 'for tool in git gh nvim starship tmux fzf eza yazi tldr zoxide atuin bat direnv delta lazygit node npm pnpm docker lazydocker k9s; do printf "%-12s" "$tool"; whence -p "$tool" || echo missing; done'
   ghostty=/Applications/Ghostty.app/Contents/MacOS/ghostty
   if [[ -x $ghostty ]]; then
     "$ghostty" +validate-config
@@ -43,6 +43,10 @@ if [[ $mode == --setup || $mode == --dev ]]; then
   [[ -x $prefix/bin/brew ]] || { echo 'Install Homebrew from https://brew.sh then rerun.'; exit 1; }
   eval "$("$prefix/bin/brew" shellenv)"
   brew bundle --file=Brewfile --no-upgrade
+  # Seed offline examples on first install without refreshing a working cache.
+  if ! tldr --no-auto-update tldr >/dev/null 2>&1; then
+    tldr --update || echo 'Could not download TLDR pages. Retry with tldr --update.' >&2
+  fi
   if [[ $mode == --dev ]]; then
     brew bundle --file=Brewfile.dev --no-upgrade
     if [[ ! -x $HOME/.cargo/bin/rustup ]] && ! command -v rustup >/dev/null; then
