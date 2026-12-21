@@ -132,6 +132,25 @@ _user_shell_integrations() {
 }
 add-zsh-hook precmd _user_shell_integrations
 
+# Browse TLDR pages without executing the commands they describe.
+function tl() {
+  local page
+  if ! (( $+commands[tldr] && $+commands[fzf] )); then
+    print -u2 'tl requires tealdeer and fzf. Install with brew install tealdeer fzf.'
+    return 1
+  fi
+
+  page=$(tldr --list | fzf \
+    --layout=reverse --border --no-multi \
+    --prompt='📚 TLDR > ' --query="$*" \
+    --preview='tldr --color always -- {}' \
+    --preview-window='right:65%:wrap') || {
+      [[ $? == 130 ]] && return 0
+      return 1
+    }
+  [[ -n $page ]] && tldr -- "$page"
+}
+
 function kube-where() {
   if (( $# )); then
     print -ru2 -- 'Usage: kube-where (inspects the current shell configuration)'

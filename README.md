@@ -180,7 +180,7 @@ Open a new login shell after bootstrap. The base Brewfile includes the first sev
 | Atuin | Press **Ctrl+R** to search. Enter places a result on the command line for review. Up and Down keep the existing shell behavior. |
 | direnv | Review the project’s `.envrc` before running `direnv allow`. It can execute shell code. Use `direnv deny` to revoke approval. |
 | Yazi | Run `yazi` to browse files in the terminal. Press `~` for help or `q` to quit. |
-| [Tealdeer](https://docs.tealdeer.org/) | Run `tldr kubectl cp` for examples. Bootstrap downloads the pages for offline use. Run `tldr --update` to refresh them. |
+| [Tealdeer](https://docs.tealdeer.org/) | Run `tl` to browse or `tl kubectl cp` to filter. Use arrows to preview, Enter to print the page, or Esc to cancel. For direct lookup, run `tldr kubectl cp`. Bootstrap downloads the pages for offline use. Run `tldr --update` to refresh them. |
 | Lazydocker | Start Docker Desktop, verify `docker context show` and run `lzd`. |
 | K9s | Check `kube-where` first. Run `k9s --readonly` for inspection. Try `:po`, `:dp`, `:sts`, `:ds`, `:ev` and `:ing`. |
 
